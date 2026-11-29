@@ -85,7 +85,7 @@ Do NOT close or modify any parent issue.
 
 ## Parent
 
-The parent issue's title followed by its reference on the tracker.
+The parent issue's title followed by its reference on the tracker. Omit this section when the source has no parent issue (a standalone spec or a conversation).
 
 ## What to build
 
