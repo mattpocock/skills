@@ -90,9 +90,8 @@ confirm() {
 }
 
 # _existing KEY: current value of KEY in ENV_FILE, if any, with write_env's single
-# quotes or a plain dotenv double-quoted value undone. Returns 2 when a value is
-# stored but cannot be decoded safely, so callers can re-prompt instead of
-# treating it as a missing value and overwriting it with an empty one.
+# quotes or a plain dotenv double-quoted value undone. Returns 1 when KEY isn't
+# saved, and 2 when it's saved but can't be decoded, so the caller asks again.
 _existing() {
   [[ -f "$ENV_FILE" ]] || return 1
   local line value sq="'\\''"; line=$(grep -E "^${1}=" "$ENV_FILE" | tail -n1) || return 1
@@ -107,8 +106,8 @@ _existing() {
 
 # ask KEY "Prompt" reads a value into $KEY. Offers the existing .env value as
 # a default on re-runs (Enter keeps it). Visible input (non-secret), edited
-# with Readline. Fails at EOF with no input. If a value is stored but cannot be
-# decoded, a bare Enter re-prompts instead of accepting an empty answer.
+# with Readline. Fails at EOF with no input. A saved value it can't decode must
+# be typed again: a bare Enter re-prompts.
 ask() {
   local key="$1" prompt="$2" current input s=$'\001' e=$'\002' p rc=0 existing_rc=0
   current=$(_existing "$key") || existing_rc=$?
@@ -118,12 +117,8 @@ ask() {
   while :; do
     input=""
     read -e -r -p "$p" input || rc=1
-    if (( existing_rc == 2 )) && [[ -z "$input" ]]; then
-      if (( rc )); then break; fi
-      warn "couldn't decode the saved $key from $ENV_FILE, so enter it again"
-      continue
-    fi
-    break
+    (( existing_rc == 2 && !rc )) && [[ -z "$input" ]] || break
+    warn "couldn't read the saved $key in $ENV_FILE, so enter it again"
   done
   if (( rc )) && [[ -z "$input" ]]; then return 1; fi
   [[ -z "$input" && -n "$current" ]] && input="$current"
@@ -143,12 +138,8 @@ ask_secret() {
     input=""
     read -rs input || rc=1
     printf '\n'
-    if (( existing_rc == 2 )) && [[ -z "$input" ]]; then
-      if (( rc )); then break; fi
-      warn "couldn't decode the saved $key from $ENV_FILE, so enter it again"
-      continue
-    fi
-    break
+    (( existing_rc == 2 && !rc )) && [[ -z "$input" ]] || break
+    warn "couldn't read the saved $key in $ENV_FILE, so enter it again"
   done
   if (( rc )) && [[ -z "$input" ]]; then return 1; fi
   [[ -z "$input" && -n "$current" ]] && input="$current"
