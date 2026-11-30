@@ -1,7 +1,7 @@
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { type Runner, runCommand, writeDestinations } from "./destinations.js";
 import { type ExistingValue, readEnvValue } from "./env-file.js";
-import type { AgentEvent, AnswerEvent, Step, StepInput } from "./protocol.js";
+import type { AgentEvent, AnswerEvent, Destination, Step, StepInput } from "./protocol.js";
 
 export type Tone = "say" | "info" | "ok" | "warn" | "user";
 export type HistoryItem = { text: string; tone: Tone };
@@ -22,6 +22,32 @@ export type AskDefault =
   | { has: false }
   | { has: true; value: string | undefined };
 
+/** Where one answer went: still writing, written, kept as it was, or failed. */
+export type Badge = { label: string; state: "pending" | "ok" | "kept" | "failed" };
+
+/** One step in the pane's timeline. `say` steps never appear: they are chat. */
+export type TimelineRow = {
+  id: string;
+  kind: Exclude<Step["kind"], "say">;
+  label: string;
+  status: "done" | "current" | "queued";
+  /** For answered steps: what was picked, as a few words. */
+  detail?: string;
+  badges: Badge[];
+};
+
+/** One `ask` key, for the finish screen. A secret's value is never kept here. */
+export type KeySummary = {
+  key: string;
+  secret: boolean;
+  /** The non-secret value; undefined for secrets and undecodable kept values. */
+  value: string | undefined;
+  kept: boolean;
+  badges: Badge[];
+};
+
+const DEFAULT_TITLE = "wizard";
+
 /**
  * The pane's whole state, held in memory only: the step queue, the events
  * waiting for the agent, and every answer (secrets included) given so far.
@@ -29,6 +55,8 @@ export type AskDefault =
  */
 export class Session {
   status: Status = "running";
+  /** Set by the agent's `title` verb, shown in the header. */
+  title = DEFAULT_TITLE;
   paused = false;
   finishText: string | undefined;
   completed = 0;
@@ -37,7 +65,6 @@ export class Session {
   readonly history: HistoryItem[] = [];
   /** Destinations that failed, for the closing summary. */
   readonly todo: string[] = [];
-  readonly written: string[] = [];
   /** Bumped on every change, for `useSyncExternalStore`. */
   version = 0;
 
@@ -49,8 +76,11 @@ export class Session {
   private counter = 0;
   private openedId: string | undefined;
   private openFailed = new Set<string>();
+  private openDone = new Set<string>();
   private defaults = new Map<string, AskDefault>();
   private chain: Promise<void> = Promise.resolve();
+  private answered: TimelineRow[] = [];
+  private keys = new Map<string, KeySummary>();
 
   constructor(private readonly deps: SessionDeps = { open: () => false, run: runCommand }) {}
 
@@ -78,6 +108,59 @@ export class Session {
 
   didOpenFail(id: string): boolean {
     return this.openFailed.has(id);
+  }
+
+  /** Whether the opener has run for an `open` step yet, and how it went. */
+  openState(id: string): "opening" | "opened" | "failed" {
+    if (this.openFailed.has(id)) return "failed";
+    return this.openDone.has(id) ? "opened" : "opening";
+  }
+
+  /** Every step but `say`: answered, on screen, then queued. */
+  timeline(): TimelineRow[] {
+    const current = this.current();
+    const pending = this.steps.flatMap((step): TimelineRow[] =>
+      step.kind === "say"
+        ? []
+        : [{ ...describe(step), status: step === current ? "current" : "queued", badges: [] }],
+    );
+    return [...this.answered, ...pending];
+  }
+
+  /** Answered steps against every step so far, `say` lines left out. */
+  progress(): { done: number; total: number } {
+    const rows = this.timeline();
+    return { done: this.answered.length, total: rows.length };
+  }
+
+  /** Each `ask` key answered, in the order first asked. */
+  summary(): KeySummary[] {
+    return [...this.keys.values()];
+  }
+
+  setTitle(text: string): void {
+    this.assertRunning();
+    this.title = text.trim() || DEFAULT_TITLE;
+    this.notify();
+  }
+
+  /** Opens the `open` step on screen again (the user pressed `o`). */
+  reopen(id: string): void {
+    const step = this.current();
+    if (step?.kind !== "open" || step.id !== id) return;
+    this.openDone.delete(id);
+    this.openFailed.delete(id);
+    this.notify();
+    this.runOpener(step);
+  }
+
+  /** Deferred, so a terminal editor never blocks the agent's request. */
+  private runOpener({ id, target, isUrl }: Extract<Step, { kind: "open" }>): void {
+    setImmediate(() => {
+      if (this.deps.open(target, isUrl)) this.openDone.add(id);
+      else this.openFailed.add(id);
+      this.notify();
+    });
   }
 
   enqueue(input: StepInput): { id: string; position: number } {
@@ -187,6 +270,7 @@ export class Session {
     if (!step || step.id !== id) return Promise.resolve();
     let event: AnswerEvent = { type: "answer", id };
     let write: (() => Promise<void>) | undefined;
+    let detail: string | undefined;
 
     switch (step.kind) {
       case "say":
@@ -198,6 +282,7 @@ export class Session {
         const yes = input === true;
         event = { ...event, value: yes };
         this.history.push({ text: `${step.prompt} ${yes ? "yes" : "no"}`, tone: "info" });
+        detail = yes ? "yes" : "no";
         break;
       }
       case "choose": {
@@ -206,6 +291,7 @@ export class Session {
         if (option === undefined) return Promise.resolve();
         event = { ...event, value: option, index };
         this.history.push({ text: `${step.prompt} ${option}`, tone: "info" });
+        detail = option;
         break;
       }
       case "ask": {
@@ -217,11 +303,14 @@ export class Session {
         event = { ...event, key: step.key, ...(keep ? { kept: true } : {}) };
         if (step.secret) event.set = true;
         else if (value !== undefined) event.value = value;
-        write = () => this.store(step, value, keep, event);
+        detail = keep ? "kept" : step.secret ? "set" : value;
+        const row = this.answeredRow(step, detail);
+        write = () => this.store(step, value, keep, event, row);
         break;
       }
     }
 
+    if (step.kind !== "ask") this.answeredRow(step, detail);
     this.steps.shift();
     this.completed++;
     this.settle();
@@ -278,11 +367,48 @@ export class Session {
     return this.values.get(key)?.envPaths ?? [];
   }
 
+  private answeredRow(step: Exclude<Step, { kind: "say" }>, detail: string | undefined): TimelineRow {
+    const badges: Badge[] =
+      step.kind === "ask" ? step.to.map((d) => ({ label: badgeLabel(d), state: "pending" })) : [];
+    const row: TimelineRow = {
+      ...describe(step),
+      status: "done",
+      ...(detail !== undefined ? { detail } : {}),
+      badges,
+    };
+    this.answered.push(row);
+    return row;
+  }
+
+  /** Marks each badge of `row` from the write's outcome, and files the key for the summary. */
+  private settleBadges(
+    step: Extract<Step, { kind: "ask" }>,
+    row: TimelineRow,
+    value: string | undefined,
+    keep: boolean,
+    failed: { to: string }[],
+  ): void {
+    const failedLabels = new Set(failed.map((f) => f.to));
+    row.badges = step.to.map((d) => ({
+      label: badgeLabel(d),
+      state: failedLabels.has(d.label) ? "failed" : keep && d.kind === "env" ? "kept" : "ok",
+    }));
+    this.keys.delete(step.key);
+    this.keys.set(step.key, {
+      key: step.key,
+      secret: step.secret,
+      value: step.secret ? undefined : value,
+      kept: keep,
+      badges: row.badges,
+    });
+  }
+
   private async store(
     step: Extract<Step, { kind: "ask" }>,
     value: string | undefined,
     keep: boolean,
     event: AnswerEvent,
+    row: TimelineRow,
   ): Promise<void> {
     const envPaths = step.to.flatMap((d) => (d.kind === "env" ? [d.path] : []));
     if (value === undefined) {
@@ -293,6 +419,8 @@ export class Session {
         .map((d) => ({ to: d.label, error: "kept an existing .env value that can't be decoded" }));
       if (failed.length) event.failed = failed;
       this.history.push({ text: `${step.key} kept as is`, tone: "ok" });
+      for (const f of failed) this.todo.push(`${step.key} to ${f.to}`);
+      this.settleBadges(step, row, undefined, true, failed);
       return;
     }
     this.values.set(step.key, { value, secret: step.secret, envPaths });
@@ -302,7 +430,7 @@ export class Session {
     if (failed.length) event.failed = failed;
     const where = wrote.length ? ` -> ${wrote.join(", ")}` : keep ? " kept" : "";
     this.history.push({ text: `${step.key}${where}`, tone: "ok" });
-    if (wrote.length) this.written.push(`${step.key} -> ${wrote.join(", ")}`);
+    this.settleBadges(step, row, value, keep, failed);
     for (const f of failed) {
       this.history.push({ text: `${step.key} not written to ${f.to}: ${f.error}`, tone: "warn" });
       this.todo.push(`${step.key} to ${f.to}`);
@@ -330,14 +458,7 @@ export class Session {
     }
     if (head?.kind === "open" && this.openedId !== head.id) {
       this.openedId = head.id;
-      const { id, target, isUrl } = head;
-      // Deferred, so a terminal editor never blocks the agent's request.
-      setImmediate(() => {
-        if (!this.deps.open(target, isUrl)) {
-          this.openFailed.add(id);
-          this.notify();
-        }
-      });
+      this.runOpener(head);
     }
     this.notify();
   }
@@ -349,4 +470,35 @@ export class Session {
     }
     if (this.status === "done") throw new Error("the wizard has finished");
   }
+}
+
+/** A step's timeline label: the key for `ask`, the prompt for `choose` and `confirm`. */
+function describe(step: Exclude<Step, { kind: "say" }>): Pick<TimelineRow, "id" | "kind" | "label"> {
+  const { id, kind } = step;
+  switch (step.kind) {
+    case "ask":
+      return { id, kind, label: step.key };
+    case "open":
+      return { id, kind, label: `Open ${shortTarget(step.target, step.isUrl)}` };
+    case "choose":
+    case "confirm":
+      return { id, kind, label: step.prompt };
+  }
+}
+
+function shortTarget(target: string, isUrl: boolean): string {
+  if (isUrl) {
+    try {
+      return new URL(target).host || target;
+    } catch {
+      return target;
+    }
+  }
+  return basename(target);
+}
+
+function badgeLabel(d: Destination): string {
+  if (d.kind === "gh-secret") return "gh secret";
+  if (d.kind === "gh-var") return "gh var";
+  return d.label;
 }

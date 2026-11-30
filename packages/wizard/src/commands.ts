@@ -14,10 +14,13 @@ The agent drives that pane with verbs (each queues a step and prints JSON):
   wizard open <url|path>                    open a URL or file, wait for Enter
   wizard ask KEY "<prompt>" [--secret] [--to .env|gh-secret|gh-var]...
                                             a typed answer, written to each --to
-  wizard choose "<prompt>" <option>...      pick one by number (2 to 9 options)
-  wizard confirm "<question>"               y/N
+  wizard choose "<prompt>" <option>...      pick one with the arrows or a number
+                                            (2 to 9 options)
+  wizard confirm "<question>"               Yes / No, No selected
 
 Agent-only verbs:
+  wizard title "<text>"                     name the session in the pane's header
+                                            (shown at once, not queued)
   wizard wait                               block for the next event, print it
   wizard exec --env KEY [--env KEY]... -- <cmd...>
                                             run cmd in the pane with answers
@@ -61,6 +64,8 @@ export function parse(argv: string[], cwd: string): Request | "pane" | "help" | 
     }
     case "confirm":
       return enqueue({ kind: "confirm", prompt: need(rest.join(" "), "confirm needs a question") });
+    case "title":
+      return { verb: "title", text: need(rest.join(" ").trim(), "title needs some text") };
     case "wait":
       return { verb: "wait" };
     case "clear":
@@ -183,6 +188,9 @@ export async function main(argv: string[]): Promise<number> {
           break;
         case "cleared":
           process.stdout.write(`${JSON.stringify({ cleared: reply.count })}\n`);
+          break;
+        case "titled":
+          process.stdout.write(`${JSON.stringify({ title: reply.title })}\n`);
           break;
         case "done":
           process.stdout.write(`${JSON.stringify({ done: true })}\n`);

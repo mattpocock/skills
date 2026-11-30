@@ -1,10 +1,12 @@
 import { unlinkSync } from "node:fs";
-import { render } from "ink";
+import { render, renderToString } from "ink";
 import { runCommand } from "./destinations.js";
 import { openTarget } from "./opener.js";
 import { PaneAlreadyRunningError, startServer } from "./server.js";
+import { enterFullScreen, type FullScreen } from "./screen.js";
 import { Session } from "./session.js";
 import { App } from "./ui/App.js";
+import { Summary } from "./ui/Summary.js";
 
 /** Runs the human's side: the socket server plus the Ink UI, until done or bail. */
 export async function runPane(socketPath: string): Promise<number> {
@@ -13,7 +15,16 @@ export async function runPane(socketPath: string): Promise<number> {
     return 1;
   }
 
-  const session = new Session({ open: openTarget, run: runCommand });
+  let screen: FullScreen | undefined;
+  const session = new Session({
+    open: (target, isUrl) => {
+      const ok = openTarget(target, isUrl);
+      // A terminal editor may have taken the screen and handed back the normal one.
+      if (!isUrl) screen?.reclaim();
+      return ok;
+    },
+    run: runCommand,
+  });
   let server;
   try {
     server = await startServer(session, socketPath);
@@ -35,6 +46,7 @@ export async function runPane(socketPath: string): Promise<number> {
     }
   });
 
+  screen = enterFullScreen();
   let closing = false;
   const close = async () => {
     if (closing) return;
@@ -43,7 +55,20 @@ export async function runPane(socketPath: string): Promise<number> {
     // Let Ink paint the final frame before unmounting.
     await new Promise((r) => setTimeout(r, 50));
     app.unmount();
+    leaveScreen();
     await server.close();
+  };
+
+  // Back on the normal screen, the finish summary is printed again so it
+  // outlives the pane.
+  let left = false;
+  const leaveScreen = () => {
+    if (left) return;
+    left = true;
+    screen?.restore();
+    if (session.status === "running") return;
+    const columns = Math.max(40, Math.min(process.stdout.columns || 80, 100));
+    process.stdout.write(`${renderToString(<Summary session={session} />, { columns })}\n`);
   };
 
   const app = render(<App session={session} onForceExit={() => void close()} />, {
@@ -63,7 +88,11 @@ export async function runPane(socketPath: string): Promise<number> {
     });
   }
 
-  await app.waitUntilExit();
-  await close();
+  try {
+    await app.waitUntilExit();
+  } finally {
+    leaveScreen();
+    await close();
+  }
   return session.status === "done" ? 0 : 1;
 }

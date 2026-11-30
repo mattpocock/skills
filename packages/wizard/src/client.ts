@@ -30,7 +30,8 @@ export function request(
     readLines(socket, (value) => {
       const reply = value as Reply;
       if (reply.type === "event" || reply.type === "exit" || reply.type === "error" ||
-          reply.type === "queued" || reply.type === "cleared" || reply.type === "done") {
+          reply.type === "queued" || reply.type === "cleared" || reply.type === "titled" ||
+          reply.type === "done") {
         finished = true;
       }
       onReply(reply);

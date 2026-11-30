@@ -27,6 +27,7 @@ export type Request =
   | { verb: "wait" }
   | { verb: "exec"; env: string[]; cmd: string[]; cwd: string }
   | { verb: "clear" }
+  | { verb: "title"; text: string }
   | { verb: "done"; text?: string };
 
 export type AnswerEvent = {
@@ -57,6 +58,7 @@ export type Reply =
   | { type: "stdout" | "stderr"; data: string }
   | { type: "exit"; code: number }
   | { type: "cleared"; count: number }
+  | { type: "titled"; title: string }
   | { type: "done" }
   | { type: "error"; message: string };
 

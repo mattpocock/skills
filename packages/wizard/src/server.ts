@@ -84,6 +84,12 @@ function handle(session: Session, request: Request, socket: Socket): void {
         socket.end();
         return;
       }
+      case "title": {
+        session.setTitle(request.text);
+        reply({ type: "titled", title: session.title });
+        socket.end();
+        return;
+      }
       case "done": {
         session.finish(request.text);
         reply({ type: "done" });
