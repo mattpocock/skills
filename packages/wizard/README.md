@@ -10,12 +10,23 @@ In a second terminal, inside the repo the agent is working on:
 npx @ai-hero/wizard@1
 ```
 
-The pane shows "waiting for the agent" until the agent queues a step, then shows one step at a time.
+The pane takes over the whole terminal (its alternate screen, given back on exit) and shows "waiting for the agent" until the agent queues a step. Then it shows:
+
+- a header with the session's title, a progress bar, and whether the agent is thinking or waiting on you;
+- a timeline on the left: each step done (✓, with badges like `.env ✓` or `gh secret ✗`), current (▸), or queued (dimmed). Below 80 columns it stacks above the card;
+- the current step as a card on the right;
+- a chat strip at the bottom with the agent's `say` lines and your messages;
+- on `done` or a bail, a table of each key, its value (a secret only as "set") and where it went, printed again to the normal screen once the pane closes.
 
 | Key | Does |
 | --- | --- |
 | Enter | Answers the step |
-| Ctrl-T | Messages the agent; the queue pauses until it re-plans |
+| ← → Home End, Backspace, Ctrl-U | Edit a typed answer (paste works too) |
+| Ctrl-R | Reveals or hides a secret while you type it |
+| ↑ ↓ or a number | Picks a `choose` option |
+| ← → or y / n | Picks Yes or No on a `confirm` (No is selected first) |
+| o | Opens an `open` step's URL or file again |
+| Tab | Moves between the step and the chat input. Sending a message pauses the queue until the agent re-plans |
 | Ctrl-C | Bails out of the session |
 
 ## The agent's side
@@ -27,8 +38,9 @@ Each verb connects to the pane, prints one JSON line, and exits. `npx @ai-hero/w
 | `say "<text>"` | Queues an instruction line |
 | `open <url\|path>` | Queues opening a URL in the browser or a file in the editor; Enter moves on |
 | `ask KEY "<prompt>" [--secret] [--to .env\|gh-secret\|gh-var]...` | Queues a typed answer, written to each `--to` as it is given |
-| `choose "<prompt>" <option>...` | Queues a pick by number key (2 to 9 options) |
-| `confirm "<question>"` | Queues a y/N |
+| `choose "<prompt>" <option>...` | Queues a pick from 2 to 9 options |
+| `confirm "<question>"` | Queues a Yes / No, No selected |
+| `title "<text>"` | Names the session in the pane's header, at once rather than queued |
 | `wait` | Blocks until the next event and prints it: an answer, a message, or a bail |
 | `exec --env KEY [--env KEY]... -- <cmd...>` | Runs a command in the pane with those answers injected; secrets come back as `***` |
 | `clear` | Drops queued steps the human hasn't seen |
@@ -61,6 +73,7 @@ node packages/wizard/dist/cli.js
 Pane 2 (playing the agent), from the same repo:
 
 ```sh
+node packages/wizard/dist/cli.js title "Trying it out"
 node packages/wizard/dist/cli.js say "hi"
 node packages/wizard/dist/cli.js ask NAME "Your name?"
 node packages/wizard/dist/cli.js wait

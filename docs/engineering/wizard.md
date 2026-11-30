@@ -27,9 +27,9 @@ Don't reach for it to *decide* what to build; for that, [grill-with-docs](https:
 
 ## The pane and the queue
 
-The agent works in two moves. First it scopes the procedure from the repo, reading `.env*`, `docker-compose*`, framework config, and every `secrets.*` / `vars.*` reference in `.github/workflows/`, because each of those is a value the wizard has to produce. Then it asks you to start the pane and queues small **steps** into it: a line of instruction, a URL to open, a value to type, a choice by number key, a yes/no.
+The agent works in two moves. First it scopes the procedure from the repo, reading `.env*`, `docker-compose*`, framework config, and every `secrets.*` / `vars.*` reference in `.github/workflows/`, because each of those is a value the wizard has to produce. Then it asks you to start the pane and queues small **steps** into it: a line of instruction, a URL to open, a value to type, a pick from a list, a yes/no.
 
-The pane shows one step at a time, with what's done above it and the keys in a footer. The agent keeps the queue short on purpose, a few steps ahead of you rather than the whole procedure, so a surprise costs it little to re-plan.
+The pane takes over the terminal. A header carries the session's title, a progress bar, and whether the agent is thinking or waiting on you. A timeline down the left marks each step done, current or queued, with badges for where each value landed (`.env ✓`, `gh secret ✓`, or a ✗ when a write failed). The current step sits in a card beside it, and a chat strip along the bottom holds the agent's instructions and your messages. When it's over, a table lists every key, where it went, and whether it was a secret (shown only as "set"). The agent keeps the queue short on purpose, a few steps ahead of you rather than the whole procedure, so a surprise costs it little to re-plan.
 
 For each value, scoping decides where it goes:
 
@@ -48,8 +48,10 @@ Every step has the same three keys:
 | Key | What happens |
 | --- | --- |
 | Enter | Answers the step |
-| Ctrl-T | Opens a message box. Sending it pauses the queue, and the agent reads your message and re-plans |
+| Tab | Moves to the chat input at the bottom. Sending a message pauses the queue, and the agent reads it and re-plans |
 | Ctrl-C | Bails out. The agent hears it and stops |
+
+Each card adds its own: arrow keys or a number to pick from a list, arrow keys or y/n for Yes / No, Ctrl-R to reveal a secret while you type it, `o` to open a page again. The footer always lists the keys that work right now.
 
 The message is the whole point of the live pane. "I already have that key." "The page has no Reveal button." "Wrong project, go back." Each one reaches the agent mid-procedure, and the steps after it change to match.
 
@@ -61,7 +63,7 @@ No. A secret you type into the pane is hidden as you type it, written straight t
 
 **Can I go back and fix a value I mistyped?**
 
-Yes, by telling the agent. Press Ctrl-T, say which value was wrong, and it queues that step again. The new answer overwrites the old one in `.env`. There's still no back key that rewinds the queue by itself.
+Yes, by telling the agent. Press Tab, say which value was wrong, and it queues that step again. The new answer overwrites the old one in `.env`. There's still no back key that rewinds the queue by itself.
 
 **Where did the bash script go?**
 
@@ -86,10 +88,10 @@ Nowhere in particular. It's a standalone, not a chain step. The trigger is a man
 ## It's working if
 
 - Every URL is opened before you're asked for the value from that page.
-- Secrets are typed blind, and the agent's side of the session shows them only as "set" or `***`.
+- Secrets are typed as dots (Ctrl-R shows them only to you), and the agent's side of the session shows them only as "set" or `***`.
 - A message from the pane changes what the agent queues next.
 - Re-running the setup costs one Enter per value you already have.
-- The closing screen lists what was written, and separately what you still have to finish by hand.
+- The closing table lists each key and where it was written, and separately what you still have to finish by hand.
 
 ## Where it fits
 

@@ -62,6 +62,61 @@ describe("Session queue", () => {
   });
 });
 
+describe("Session timeline and summary", () => {
+  it("lists every step but say, done then current then queued, with progress", async () => {
+    const { session } = fakeSession();
+    session.enqueue({ kind: "say", text: "hi" });
+    const a = session.enqueue({ kind: "choose", prompt: "Plan?", options: ["free", "pro"] });
+    session.enqueue({ kind: "open", target: "https://x.dev/keys", isUrl: true });
+    session.enqueue({ kind: "confirm", prompt: "Go?" });
+    await session.answer(a.id, 1);
+    expect(session.timeline().map((r) => [r.label, r.status, r.detail])).toEqual([
+      ["Plan?", "done", "pro"],
+      ["Open x.dev", "current", undefined],
+      ["Go?", "queued", undefined],
+    ]);
+    expect(session.progress()).toEqual({ done: 1, total: 3 });
+  });
+
+  it("badges each destination with how its write went, and files the key without a secret value", async () => {
+    const dir = tempDir();
+    const { session } = fakeSession({ ghCode: 1 });
+    const { id } = session.enqueue({
+      kind: "ask", key: "TOKEN", prompt: "?", secret: true,
+      to: [env(dir), { kind: "gh-secret", label: "gh-secret" }], cwd: dir,
+    });
+    await session.answer(id, "s3cret");
+    expect(session.timeline()[0]?.badges).toEqual([
+      { label: ".env", state: "ok" },
+      { label: "gh secret", state: "failed" },
+    ]);
+    expect(session.summary()).toEqual([
+      { key: "TOKEN", secret: true, value: undefined, kept: false, badges: session.timeline()[0]?.badges },
+    ]);
+    expect(JSON.stringify(session.summary())).not.toContain("s3cret");
+    expect(JSON.stringify(session.timeline())).not.toContain("s3cret");
+  });
+
+  it("a title is set at once, and falls back to wizard when blank", () => {
+    const { session } = fakeSession();
+    expect(session.title).toBe("wizard");
+    session.setTitle("Deploy");
+    expect(session.title).toBe("Deploy");
+    session.setTitle("  ");
+    expect(session.title).toBe("wizard");
+  });
+
+  it("reopens the open step on screen", async () => {
+    const { session, opened } = fakeSession();
+    const { id } = session.enqueue({ kind: "open", target: "https://x.dev", isUrl: true });
+    await tick();
+    expect(session.openState(id)).toBe("opened");
+    session.reopen(id);
+    await tick();
+    expect(opened).toEqual(["https://x.dev", "https://x.dev"]);
+  });
+});
+
 describe("Session ask", () => {
   it("writes a secret to its destinations and keeps the value out of the event", async () => {
     const dir = tempDir();

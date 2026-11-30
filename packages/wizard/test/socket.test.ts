@@ -119,6 +119,7 @@ describe("pane server", () => {
         cmd: [process.execPath, "-e", "console.log(process.env.TOKEN); console.error('e:' + process.env.TOKEN)"],
       }),
     );
+    raw.push(await rawRequest(socketPath, { verb: "title", text: "Secrets" }));
     raw.push(await rawRequest(socketPath, { verb: "clear" }));
     raw.push(await rawRequest(socketPath, { verb: "done" }));
     const all = raw.join("");
@@ -202,6 +203,18 @@ describe("pane server", () => {
     const { send, dir } = await pane();
     expect(await send({ verb: "exec", env: ["NOPE"], cwd: dir, cmd: ["true"] })).toEqual([
       { type: "error", message: "no value for NOPE: ask for it first" },
+    ]);
+  });
+
+  it("title sets the header at once, ahead of the queue", async () => {
+    const { session, send } = await pane();
+    await send({ verb: "enqueue", step: { kind: "confirm", prompt: "a" } });
+    expect(await send({ verb: "title", text: "Stripe setup" })).toEqual([{ type: "titled", title: "Stripe setup" }]);
+    expect(session.title).toBe("Stripe setup");
+    expect(session.current()?.id).toBe("s1");
+    session.bail();
+    expect(await send({ verb: "title", text: "x" })).toEqual([
+      { type: "error", message: "the user bailed out of the wizard" },
     ]);
   });
 

@@ -30,7 +30,7 @@ npx @ai-hero/wizard@1
 
 It shows "waiting for the agent". The pane and your verbs find each other by the repo root, so both must run inside the same repo. Every verb below is `npx @ai-hero/wizard@1 <verb>`; `--help` lists them all with their flags.
 
-Then start `wait` in the background. It blocks until the next event, prints it as one JSON line, and exits. Re-run it after every event, for the whole session, so you always hear the next one.
+Once it's up, name the session with `title "<what this sets up>"`: it shows in the pane's header at once, not queued. Then start `wait` in the background. It blocks until the next event, prints it as one JSON line, and exits. Re-run it after every event, for the whole session, so you always hear the next one.
 
 **Done when:** a first `say` (the plan in a sentence) returns a step id. A "no wizard pane running" error means the pane isn't up yet: ask again.
 
@@ -43,8 +43,8 @@ Each verb queues one step and returns its id at once; the pane shows them in ord
 | `say "<text>"` | One instruction line, no answer |
 | `open <url\|path>` | Send the user to a page or file; they press Enter when done there |
 | `ask KEY "<prompt>" [--secret] [--to .env\|gh-secret\|gh-var]...` | A typed value, written to every `--to` the moment it's given |
-| `choose "<prompt>" <option>...` | Pick one, by number key |
-| `confirm "<question>"` | y/N |
+| `choose "<prompt>" <option>...` | Pick one from a list |
+| `confirm "<question>"` | Yes / No, No selected first |
 
 Hold this bar:
 

@@ -43,6 +43,11 @@ describe("parse", () => {
     expect(() => parse(["exec", "--env", "A"], cwd)).toThrow(/after --/);
   });
 
+  it("parses title, and refuses an empty one", () => {
+    expect(parse(["title", "Stripe", "setup"], cwd)).toEqual({ verb: "title", text: "Stripe setup" });
+    expect(() => parse(["title"], cwd)).toThrow(/title needs/);
+  });
+
   it("parses the agent-only verbs", () => {
     expect(parse(["wait"], cwd)).toEqual({ verb: "wait" });
     expect(parse(["clear"], cwd)).toEqual({ verb: "clear" });
