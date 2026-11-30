@@ -26,3 +26,29 @@ jobs:
 
       - name: Check frontmatter
         run: npm run check-frontmatter
+
+  wizard:
+    name: "@ai-hero/wizard"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck -w @ai-hero/wizard
+
+      - name: Build
+        run: npm run build -w @ai-hero/wizard
+
+      - name: Test
+        run: npm test -w @ai-hero/wizard
