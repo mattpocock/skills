@@ -13,4 +13,6 @@ Take topics from real questions: issues, discussions, chat, search terms. A topi
 3. **Steps with code.** Each step is an action and the code for it.
 4. **The complete result**: the full, checked example, with folds where it is long.
 
+A quick start has the same shape. Its end result is the first working code in one mode, and it assumes no Learn section.
+
 A Guide explains no concept. Every concept links to its home in Learn, and every export mention links to its entry in Reference (see [`links.md`](links.md)).

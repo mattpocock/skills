@@ -1,6 +1,6 @@
 ---
 name: perfect-docs
-description: "The target state for a library's documentation site: Learn, Guides and Reference, one home per fact, concepts taught in learning-graph order, every code example checked against the source, every export covered, rigorous cross-links, redirects for every moved URL. Use when writing, restructuring or auditing a docs site, deciding where a piece of documentation belongs, or adding a check that keeps docs true to the code."
+description: "The target state for a library's documentation site: quick starts, Learn, Guides and Reference, one home per fact, concepts taught in learning-graph order, every code example checked against the source, every export covered, rigorous cross-links, redirects for every moved URL. Use when writing, restructuring or auditing a docs site, deciding where a piece of documentation belongs, or adding a check that keeps docs true to the code."
 ---
 
 # Perfect Docs
@@ -12,6 +12,8 @@ Measure a docs site against this target: every gap is a finding, and every chang
 Use these words exactly, each in this one sense.
 
 - **Learn**: the reader's first journey through the library. It names the problems the library solves, then teaches every **concept** in **learning-graph** order.
+- **Quick start**: the shortest path from install to working code, for one **mode** of use.
+- **Mode**: a distinct way to use the library, such as a CLI and a library API, or one framework among several.
 - **Guide**: one task, titled the way a developer searches for it.
 - **Reference**: one **entry** per public export, written by hand.
 - **Concept**: an idea a reader must hold to use the library. Its **home** is a heading in Learn.
@@ -36,7 +38,9 @@ The site has three sections, and each owns one kind of fact:
 
 A fact lives in exactly one home. Every other page that needs it links there, with at most a one-line gloss. A change to a behaviour is then a one-place edit, and the site cannot contradict itself.
 
-Learn and Reference are complete: every concept has a home in Learn, and every public export has an entry in Reference. Guides are extra and never needed for completeness.
+Every site has a quick start for each mode of use, first in the navigation, before Learn. A quick start takes the shape of a Guide (see [`guides.md`](guides.md)): it ends with working, checked code and teaches nothing, so every concept links to its home in Learn and every export to its entry.
+
+The quick starts, Learn and Reference are complete: every mode has a quick start, every concept has a home in Learn, and every public export has an entry in Reference. Guides are extra and never needed for completeness.
 
 ## Topic files
 
