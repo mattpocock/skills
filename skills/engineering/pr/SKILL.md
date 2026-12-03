@@ -1,6 +1,6 @@
 ---
 name: pr
-description: "Use when writing a PR body."
+description: "Use when writing a PR or MR body."
 metadata:
   credits:
     skill: show-me
