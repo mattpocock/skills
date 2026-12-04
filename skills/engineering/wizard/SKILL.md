@@ -1,44 +1,71 @@
 ---
 name: wizard
-description: Generate an interactive bash wizard that walks a human through steps only they can perform. Use when provisioning infrastructure, setting up credentials or CI secrets, walking an unfamiliar third-party dashboard, or running a one-off migration or cutover. Don't invoke this for steps the agent can perform itself.
+description: Walk a human through steps only they can perform, live, in a second terminal pane you drive. Use when provisioning infrastructure, setting up credentials or CI secrets, walking an unfamiliar third-party dashboard, or running a one-off migration or cutover. Don't invoke this for steps the agent can perform itself.
 ---
 
 # Wizard
 
-A **wizard** is a bash script that walks a human, step by step, through a manual procedure that's tedious to do by hand and tedious to re-explain to an AI every time. It opens each URL, says exactly what to click and copy, captures the values, writes them where they belong (`.env`, GitHub secrets), confirms at every stage, and shows how many stages are left. It might configure third-party services, run a one-off migration, or move the project from one state to another.
+A **wizard** is a second terminal pane, `@ai-hero/wizard`, that the user runs and you drive. You queue small steps into it (open this URL, paste that key, pick one, confirm); it shows them one at a time, writes each answer where it belongs, and reports back. You stay in the loop the whole way, so the procedure bends as it goes: a page that looks different, a key that already exists, a question the user sends mid-step.
 
-The delightful UX is already solved by [template.sh](template.sh): stage-by-stage progress, confirmation gates, cross-platform URL opening (including WSL), hidden secret entry, idempotent `.env` upserts, `gh secret`/`gh variable` writes, and a closing summary. **Your job is only to scope the procedure and author its stages.** The library above the `STAGES` marker is identical in every wizard; that consistency is the point: never hand-edit it.
+Secrets never reach you. A `--secret` answer lives only in the pane's memory and its destinations (`.env`, `gh secret`, `gh variable`); you get `"set": true` back, never the value. Commands that need a secret run inside the pane through `exec`, which hands you their output with every secret masked as `***`.
 
-A wizard is ephemeral by default: built for one run, saved to a scratch or `scripts/` path, deleted when the job's done. Commit it only when the user wants a repeatable setup path that should live in the repo.
+## 1. Scope the procedure
 
-## Process
-
-### 1. Scope the procedure
-
-Work out every manual step the human must take and every value that gets captured along the way. Read the repo first, don't ask cold:
+Work out every manual step the human must take and every value it produces. Read the repo first, don't ask cold:
 
 - For setup: `.env`, `.env.example`, `.env.*`, `README`, `docker-compose*`, framework config, and `.github/workflows/*` (every `secrets.*` / `vars.*` reference is a value the wizard must produce).
 - For a migration or transition: the current state, the target state, and the irreversible actions between them.
 
-Then show the user the ordered list of stages and the values each produces, and confirm: they may add, drop, or reorder.
+For each step, write the precise path a human follows: which URL, what to click, where the value shows, which key it fills ("Dashboard > Developers > API keys > Reveal test key > copy"). Where you don't know the current UI or command, check the docs or ask: never invent steps.
 
-**Done when:** every stage is named in order, and for each captured value you know (a) where the human gets it, (b) where it's written (`.env`, a GitHub secret, both, or nowhere; some stages are pure actions), and (c) whether it's secret (hidden entry) or public.
+**Done when:** every step is named in dependency order, and for each value you know where the human gets it, where it's written (`.env`, a GitHub secret or variable, several, or nowhere), and whether it's secret.
 
-### 2. Map each stage's journey
+## 2. Start the pane
 
-For each stage, write the precise path a human follows: which URL to open, what to do there, where a value is shown, which variable it fills: e.g. "Dashboard → Developers → API keys → Reveal test key → copy". Where you don't actually know the current UI or the exact command, say so and ask the user or check the docs: never invent steps that may not exist.
+Ask the user to run this in a second terminal, from this repo:
 
-**Done when:** every stage traces to concrete instructions a stranger could follow.
+```sh
+npx @ai-hero/wizard@1
+```
 
-### 3. Author the wizard
+It shows "waiting for the agent". The pane and your verbs find each other by the repo root, so both must run inside the same repo. Every verb below is `npx @ai-hero/wizard@1 <verb>`; `--help` lists them all with their flags.
 
-Copy `template.sh` to the target path. Replace the example stage with one `stage` per step, in dependency order. Use the library helpers: `stage`, `say`/`step`, `open_url`, `ask`/`ask_secret`, `write_env`, `set_secret`/`set_var`, `pause`/`confirm`. Set `TOTAL_STAGES` to the number of stages you wrote.
+Once it's up, name the session with `title "<what this sets up>"`: it shows in the pane's header at once, not queued. Then start `wait` in the background. It blocks until the next event, prints it as one JSON line, and exits. Re-run it after every event, for the whole session, so you always hear the next one.
 
-Hold the bar the template sets: open the URL before asking for its value, use `ask_secret` for anything secret, `write_env` every persisted value, `set_secret` only the values CI actually needs, and `confirm` before any irreversible action. Each `stage` clears the screen so only the current step is visible: keep a stage to one focused task so nothing the human needs scrolls away. Don't touch the library above the marker.
+**Done when:** a first `say` (the plan in a sentence) returns a step id. A "no wizard pane running" error means the pane isn't up yet: ask again.
 
-### 4. Verify and hand off
+## 3. Queue small steps
 
-- `bash -n <script>`; run `shellcheck` if available.
-- `chmod +x <script>`.
-- Don't run it end-to-end yourself: it opens browsers and blocks on human input. Trace it statically instead: every value from step 1 is captured and lands where step 1 said, and every `set_secret` name exactly matches a `secrets.*` reference in CI.
-- Tell the user how to run it. If it's a repeatable setup path, commit it and link it from the README so the next person runs the script instead of asking an AI.
+Each verb queues one step and returns its id at once; the pane shows them in order.
+
+| Verb | Use it for |
+| --- | --- |
+| `say "<text>"` | One instruction line, no answer |
+| `open <url\|path>` | Send the user to a page or file; they press Enter when done there |
+| `ask KEY "<prompt>" [--secret] [--to .env\|gh-secret\|gh-var]...` | A typed value, written to every `--to` the moment it's given |
+| `choose "<prompt>" <option>...` | Pick one from a list |
+| `confirm "<question>"` | Yes / No, No selected first |
+
+Hold this bar:
+
+- **Open before you ask.** `open` the page a value comes from, then `ask` for it, so the user is never asked to paste something they haven't been sent to fetch.
+- **`--secret` for anything secret.** It hides the typing and keeps the value out of every event.
+- **`--to` every value that persists**, and `gh-secret` / `gh-var` only for names CI actually reads. An existing `.env` value is offered back as the default, so a re-run costs the user one Enter per value already set.
+- **`confirm` before anything irreversible**, and act only on `"value": true`.
+- **Keep the queue short**: a few steps ahead of the user, not the whole procedure, so a message or a surprise answer costs little to re-plan.
+
+To run a command that needs captured values (a CLI login, a migration, a smoke test), use `exec --env KEY [--env KEY2] -- <cmd...>`. It runs in the pane with those values injected and returns the masked output and exit code. Reach secret values only this way.
+
+## 4. React to each event
+
+| Event | Do |
+| --- | --- |
+| `{"type":"answer","id","key?","value?","set?","kept?","wrote?","failed?"}` | Move on. A `failed` destination: tell the user, or queue a step to fix it |
+| `{"type":"message","text"}` | The queue is paused. Re-plan from the message: `clear` to drop what's queued, or queue the new steps (either resumes it) |
+| `{"type":"bail"}` | The user ended the session. Stop queueing, summarise what's done and what's left in chat |
+
+**Done when:** every value from step 1 is answered and landed where step 1 said, or the user bailed.
+
+## 5. Finish
+
+Run `done "<one-line summary>"`. The pane shows what it wrote and what failed, and closes. Then report the same in chat, with anything the user still has to do by hand.

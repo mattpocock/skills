@@ -1,3 +1,3 @@
 interface:
   display_name: "Wizard"
-  short_description: "Generate an interactive setup wizard"
+  short_description: "Walk a human through setup in a second pane"

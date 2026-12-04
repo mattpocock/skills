@@ -9,7 +9,7 @@ concurrency: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
   release:
-    name: Version
+    name: Version and publish
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -26,12 +26,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Create Version Pull Request
+      # With changesets pending, this opens the version PR. Once that PR merges,
+      # it publishes @ai-hero/wizard to npm and tags every released package,
+      # the private mattpocock-skills root included.
+      - name: Create Version Pull Request or Publish
         uses: changesets/action@v1
         with:
           version: npm run version
-          publish: npx changeset tag
+          publish: npm run release
           commit: "chore: version skills"
           title: "chore: version skills"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

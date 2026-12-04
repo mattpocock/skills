@@ -1,35 +1,37 @@
 ## What it does
 
-`wizard` generates an interactive bash script that walks a human, step by step, through a manual procedure: wiring up third-party services, running a one-off migration, moving a project from state A to state B. It opens each URL, says what to click and copy, captures what comes back, and writes it into `.env` files and GitHub Actions secrets.
+`wizard` walks you, step by step, through a procedure only a human can do: wiring up third-party services, running a one-off migration, moving a project from state A to state B. You run a small pane, `@ai-hero/wizard`, in a second terminal. The [agent](https://www.aihero.dev/ai-coding-dictionary/agent) drives it: it opens each URL, says what to click and copy, takes what you paste, and writes it into `.env` files and GitHub Actions secrets and variables.
 
-The [agent](https://www.aihero.dev/ai-coding-dictionary/agent) writes the script; it never runs it. You do, on your own machine. A wizard is a program, not a list of instructions. The script runs each step in order and keeps the values you enter. Your part is to click, paste, and press Enter.
+The agent stays live the whole way. It doesn't write a script up front and hand it over; it queues a few steps at a time and reads each answer as you give it. When a page looks different from what it expected, or you already have a key, you tell it from the pane and it re-plans. Your secrets still never reach it: they stay in the pane and the places they're written to.
 
 ## When to reach for it
 
-You can type `/wizard`, and the agent can also reach for it on its own. When it hits a step you have to take (a key it can't mint, a dashboard it can't click), it builds you a wizard instead of writing the instructions into the chat, where they scroll away.
+You can type `/wizard`, and the agent can also reach for it on its own. When it hits a step you have to take (a key it can't mint, a dashboard it can't click), it asks you to open the pane instead of writing the instructions into the chat, where they scroll away.
 
 Reach for it when the next thing blocking you is a trip through a dashboard:
 
 | Situation | What the wizard does |
 | --- | --- |
 | A new dev needs six services configured before the app boots | Opens each dashboard in order, captures the keys, writes them to `.env` and CI |
-| A one-off migration needs switches flipped in a specific order | Sequences the irreversible steps behind confirmation gates |
+| A one-off migration needs switches flipped in a specific order | Sequences the irreversible steps behind confirmation prompts |
 | A project has to move from state A to state B once | Walks the transition and reports what it could not do |
-| You are about to write those steps into a README | Writes an executable version instead, which fails visibly when a step goes stale |
+| A command needs a key you just created (a login, a smoke test) | Runs it inside the pane with the key injected, and shows the agent only masked output |
 
 Don't reach for it to *decide* what to build; for that, [grill-with-docs](https://aihero.dev/skills-grill-with-docs) and [to-spec](https://aihero.dev/skills-to-spec) are the tools.
 
 ## Prerequisites
 
-None to generate one. The wizard it writes runs on bash, and uses `gh` when a stage sets a GitHub secret or variable. If `gh` is missing or not authenticated, the run does not fail. That stage shows a warning, and the closing summary tells you what to set by hand.
+- **Node 20 or later**, for `npx @ai-hero/wizard@1`.
+- **A second terminal in the same repo.** The pane and the agent find each other by the repo root, so both have to run inside it.
+- **`gh`, signed in**, only when a value goes to a GitHub secret or variable. If it's missing, that write fails without stopping the session, and the closing screen lists it as something to set by hand.
 
-## Stages
+## The pane and the queue
 
-A **stage** is one focused task on one screen. The script clears the terminal between stages, so a stage that overflows the screen loses the part that scrolled away. You author stages in dependency order and set `TOTAL_STAGES`, which drives the progress display.
+The agent works in two moves. First it scopes the procedure from the repo, reading `.env*`, `docker-compose*`, framework config, and every `secrets.*` / `vars.*` reference in `.github/workflows/`, because each of those is a value the wizard has to produce. Then it asks you to start the pane and queues small **steps** into it: a line of instruction, a URL to open, a value to type, a pick from a list, a yes/no.
 
-The [skill](https://www.aihero.dev/ai-coding-dictionary/skill) scopes the procedure before it writes any script. It reads the repo instead of asking cold: `.env*`, `docker-compose*`, framework config, and every `secrets.*` / `vars.*` reference in `.github/workflows/`. Each of those references is a value the wizard has to produce. It then shows you the ordered stage list to confirm. Only after you confirm does it map each stage to the exact path a human follows ("Dashboard → Developers → API keys → Reveal test key → copy"). Where it doesn't know the current UI, it asks you or checks the docs rather than inventing clicks.
+The pane takes over the terminal. A header carries the session's title, a progress bar, and whether the agent is thinking or waiting on you. A timeline down the left marks each step done, current or queued, with badges for where each value landed (`.env ✓`, `gh secret ✓`, or a ✗ when a write failed). The current step sits in a card beside it, and a chat strip along the bottom holds the agent's instructions and your messages. When it's over, a table lists every key, where it went, and whether it was a secret (shown only as "set"). The agent keeps the queue short on purpose, a few steps ahead of you rather than the whole procedure, so a surprise costs it little to re-plan.
 
-For each captured value, scoping decides where it goes:
+For each value, scoping decides where it goes:
 
 | Destination | When |
 | --- | --- |
@@ -37,60 +39,60 @@ For each captured value, scoping decides where it goes:
 | GitHub secret | CI reads it, and it's sensitive |
 | GitHub variable | CI reads it, and it's public |
 | Both `.env` and a secret | Local dev and CI both need it |
-| Nowhere | The stage is a pure action: a switch flipped, a plan upgraded |
+| Nowhere | The step is a pure action: a switch flipped, a plan upgraded |
 
-## The template already solves the UX
+## Talking back
 
-The [template](https://github.com/mattpocock/skills/blob/main/skills/engineering/wizard/template.sh) ships the whole experience: progress with time remaining, confirmation gates, cross-platform URL opening including WSL, hidden entry for secrets, idempotent `.env` upserts, `gh secret` / `gh variable` writes, and a closing summary of everything it had to skip. Everything above the `STAGES` marker is a fixed library, identical in every wizard and never hand-edited. Because the library never changes, every wizard behaves the same way. The only work per wizard is to scope the procedure and author its stages.
+Every step has the same three keys:
 
-The agent that writes a wizard never runs it end to end, because the script opens browsers and waits for human input. The agent checks it statically instead: `bash -n`, `shellcheck` where available, and a trace that every value lands where scoping said it would, with every `set_secret` name matching a real `secrets.*` reference in CI. So the first run is yours, and that run is the test.
-
-## Ephemeral by default
-
-| What you have | What to do with the script |
+| Key | What happens |
 | --- | --- |
-| A one-off migration, a personal setup, a transition you'll never repeat | Save it to a scratch or `scripts/` path, run it, delete it |
-| A setup path the next person on the repo will also need | Commit it and link it from the README, so they run the script instead of re-asking an agent |
+| Enter | Answers the step |
+| Tab | Moves to the chat input at the bottom. Sending a message pauses the queue, and the agent reads it and re-plans |
+| Ctrl-C | Bails out. The agent hears it and stops |
+
+Each card adds its own: arrow keys or a number to pick from a list, arrow keys or y/n for Yes / No, Ctrl-R to reveal a secret while you type it, `o` to open a page again. The footer always lists the keys that work right now.
+
+The message is the whole point of the live pane. "I already have that key." "The page has no Reveal button." "Wrong project, go back." Each one reaches the agent mid-procedure, and the steps after it change to match.
 
 ## Common questions
 
 **Do my API keys end up in the model's context?**
 
-No. The agent writes a script; it doesn't run it. You run the script yourself, and it captures the key with hidden terminal entry and writes it straight to `.env` or `gh secret`. The wizard is a CLI, and the model is not connected to it. This holds only for values the wizard captures at runtime. If you paste a key into the chat while scoping the procedure, it's in the [context](https://www.aihero.dev/ai-coding-dictionary/context) like any other pasted text.
+No. A secret you type into the pane is hidden as you type it, written straight to `.env`, `gh secret` or `gh variable`, and held in the pane's memory. The agent is told only that it was set. When the agent needs to run a command with that key, the pane runs it and sends back the output with the key replaced by `***`. This holds only for values typed into the pane. If you paste a key into the chat, it's in the [context](https://www.aihero.dev/ai-coding-dictionary/context) like any other pasted text.
 
 **Can I go back and fix a value I mistyped?**
 
-Not mid-run. There is no back button. The stages run forward, and a wrong answer on stage 3 means Ctrl-C and re-run. Re-running is cheap, because any value already written to `.env` is offered back as a default, so you press Enter through the stages you got right and retype only the wrong one. Users asked for this in launch week, and it is still open: "loved it! One thing though, is there a way to go back and correct what you've entered?"
+Yes, by telling the agent. Press Tab, say which value was wrong, and it queues that step again. The new answer overwrites the old one in `.env`. There's still no back key that rewinds the queue by itself.
+
+**Where did the bash script go?**
+
+It's gone, along with `template.sh`. The wizard used to be a script the agent wrote and you ran on your own, with no way to reach the agent until it finished. The pane replaces it: the same opened URLs, hidden secret entry and `.env` / `gh` writes, with the agent live on the other end. Nothing is generated or saved to the repo.
 
 **Does it know what I've already set up?**
 
-Partly, and less than the launch reactions assumed. It reads the repo before it asks (your `.env` files, `docker-compose`, framework config, the `secrets.*` references in CI), so it scopes to values that are missing rather than starting from zero the way a README does. What it doesn't do is check the third-party service. If a key exists in your `.env` the wizard offers it back and Enter keeps it; if you already created the Stripe account but never saved the key, the wizard still sends you to the dashboard for it.
+Partly. It reads the repo before it asks, so it scopes to values that are missing rather than starting from zero the way a README does. If a key already exists in `.env`, the pane offers it back and Enter keeps it. What it can't see is the third-party service: if you created the Stripe account but never saved the key, it still sends you to the dashboard. Tell it from the pane when you're ahead of it.
 
-**Where does it sit in the workflow, after grilling and the spec?**
+**Does it work on Windows?**
 
-Nowhere in particular. It's a standalone, not a chain step. The common guess is `/grill-with-docs → /to-spec → /wizard`, and that sequence is fine, but the trigger is a manual procedure showing up, which can happen at any point: before you start, mid-build, or long after ship. It also works as a discovery tool. Scoping finds the hidden prerequisites of a task, like the three API keys you hadn't thought about, before you commit to the work.
+Yes. The pane is a Node program, not bash, so it runs the same in PowerShell, WSL, macOS and Linux, and it opens URLs with whatever the platform provides.
 
 **Does it work outside Claude Code?**
 
-The script does. It's plain bash, and it runs the same whatever [harness](https://www.aihero.dev/ai-coding-dictionary/harness) generated it. The skill itself is model-invoked, so it's listed everywhere: type `/wizard` in Claude Code or `$wizard` in Codex, or just describe the setup you're stuck on. Being model-invoked also keeps it clear of [#693](https://github.com/mattpocock/skills/issues/693), where Claude's desktop and web apps drop *user-invoked* skills from the [model](https://www.aihero.dev/ai-coding-dictionary/model)'s listing and report them as not installed.
+It works in any [harness](https://www.aihero.dev/ai-coding-dictionary/harness) whose agent can run shell commands and keep one running in the background, since that's how it hears your answers. The [skill](https://www.aihero.dev/ai-coding-dictionary/skill) is model-invoked, so it's listed everywhere: type `/wizard` in Claude Code or `$wizard` in Codex, or just describe the setup you're stuck on.
 
-**Didn't this used to be user-invoked?**
+**Where does it sit in the workflow, after grilling and the spec?**
 
-It did. It's now model-invoked, so the agent reaches for it unprompted when it hits a step you have to take. Nothing you could do before stopped working. Model invocation lets the agent call the skill as well as you, so `/wizard` behaves as it did. The change fixes one failure. Before, an agent that hit a credentials wall mid-build dumped six numbered steps into the chat for you to follow by hand. Now it writes a wizard.
-
-**It used to be in `in-progress/`. Where is it now?**
-
-`engineering/`, as of v1.2. It graduated out of the beta bucket and now ships in the plugin, so it arrives with the rest of the promoted set rather than needing an individual install. Its behaviour didn't change on graduation.
+Nowhere in particular. It's a standalone, not a chain step. The trigger is a manual procedure showing up, which can happen at any point: before you start, mid-build, or long after ship. It also works as a discovery tool: scoping finds the hidden prerequisites of a task, like the three API keys you hadn't thought about, before you commit to the work.
 
 ## It's working if
 
-- You're shown an ordered list of stages, and the values each one produces, and asked to confirm, before any script exists.
-- Every URL is opened before the value from that page is asked for. You're never asked to paste something you haven't been sent to fetch.
-- Secrets are typed blind. Nothing sensitive echoes into your scrollback.
-- Each stage fits one screen. Nothing you still need has scrolled away.
-- Ctrl-C and re-run picks up where you left off, offering the values already saved as defaults.
-- The final screen lists what it wrote, and separately lists what it couldn't do and you have to finish by hand.
+- Every URL is opened before you're asked for the value from that page.
+- Secrets are typed as dots (Ctrl-R shows them only to you), and the agent's side of the session shows them only as "set" or `***`.
+- A message from the pane changes what the agent queues next.
+- Re-running the setup costs one Enter per value you already have.
+- The closing table lists each key and where it was written, and separately what you still have to finish by hand.
 
 ## Where it fits
 
-`wizard` is a reach-for-it-anytime standalone, sitting at the line where automation stops and a human has to click. Its nearest neighbour is [setup-matt-pocock-skills](https://aihero.dev/skills-setup-matt-pocock-skills), because both exist to get a repo into a working state. That one configures this skill set, and `wizard` generates a setup path for everything else. It also pairs with [implement](https://aihero.dev/skills-implement): when a build lands a feature that needs credentials or a manual cutover, a wizard covers the steps only a human can do. When you're unsure which skill fits the moment, [ask-matt](https://aihero.dev/skills-ask-matt) routes you.
+`wizard` is a reach-for-it-anytime standalone, sitting at the line where automation stops and a human has to click. Its nearest neighbour is [setup-matt-pocock-skills](https://aihero.dev/skills-setup-matt-pocock-skills), because both exist to get a repo into a working state: that one configures this skill set, and `wizard` walks you through everything else. It also pairs with [implement](https://aihero.dev/skills-implement): when a build lands a feature that needs credentials or a manual cutover, the wizard covers the steps only a human can do. When you're unsure which skill fits the moment, [ask-matt](https://aihero.dev/skills-ask-matt) routes you.

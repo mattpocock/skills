@@ -1,0 +1,48 @@
+{
+  "name": "@ai-hero/wizard",
+  "version": "0.0.0",
+  "description": "A second terminal pane that walks a human through the steps only they can take, driven by an agent",
+  "type": "module",
+  "bin": {
+    "wizard": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mattpocock/skills",
+    "directory": "packages/wizard"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "ink": "^6.8.0",
+    "react": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/react": "^19.3.3",
+    "ink-testing-library": "^4.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  },
+  "keywords": [
+    "agent",
+    "wizard",
+    "cli",
+    "claude-code",
+    "setup"
+  ]
+}
