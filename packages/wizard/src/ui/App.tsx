@@ -7,6 +7,8 @@ import { Badges, Summary } from "./Summary.js";
 
 /** Below this width the timeline stacks above the card, cut to a few rows. */
 export const NARROW_COLUMNS = 80;
+/** How many of a running command's last output lines the card shows. */
+const RUN_LINES = 10;
 const SPINNER = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 /** Bracketed paste markers, as `useInput` hands them over (escape stripped). */
 const PASTE_START = "[200~";
@@ -159,6 +161,7 @@ function onStepKey(session: Session, ui: Ui, step: Step, input: string, key: Key
   const enter = key.return && !ui.pasting;
   switch (step.kind) {
     case "say":
+    case "run":
       return;
     case "open":
       if (enter) void session.answer(step.id);
@@ -314,7 +317,7 @@ function TimelineLine({ row }: { row: TimelineRow }) {
   if (row.status === "done") {
     return (
       <Text wrap="truncate-end">
-        <Text color="green">✓ </Text>
+        {row.failed ? <Text color="red">✗ </Text> : <Text color="green">✓ </Text>}
         {row.label}
         {row.detail !== undefined && <Text dimColor> · {row.detail}</Text>}
       </Text>
@@ -393,6 +396,16 @@ function CardBody({
   focused: boolean;
 }) {
   if (!step) {
+    if (session.paused && session.pausedFor === "run" && session.failedRun) {
+      return (
+        <Box flexDirection="column">
+          <RunOutput session={session} step={session.failedRun} />
+          <Box marginTop={1}>
+            <Text color="yellow">It failed. The agent is reading the output…</Text>
+          </Box>
+        </Box>
+      );
+    }
     return session.paused ? (
       <Text dimColor>Paused: the agent is reading your message…</Text>
     ) : (
@@ -402,6 +415,8 @@ function CardBody({
   switch (step.kind) {
     case "say":
       return <Text>{step.text}</Text>;
+    case "run":
+      return <RunOutput session={session} step={step} />;
     case "open": {
       const state = session.openState(step.id);
       const where = step.isUrl ? "browser" : "editor";
@@ -493,6 +508,28 @@ function CardBody({
       );
     }
   }
+}
+
+/** A queued command and the last lines of its masked output. */
+function RunOutput({ session, step }: { session: Session; step: Extract<Step, { kind: "run" }> }) {
+  const { output } = session.runState(step.id);
+  const lines = output.replace(/\n$/, "").split("\n").slice(-RUN_LINES);
+  return (
+    <Box flexDirection="column">
+      <Text bold>$ {step.cmd.join(" ")}</Text>
+      <Box marginTop={1} flexDirection="column">
+        {output === "" ? (
+          <Text dimColor>running…</Text>
+        ) : (
+          lines.map((line, i) => (
+            <Text key={i} wrap="truncate-end">
+              {line}
+            </Text>
+          ))
+        )}
+      </Box>
+    </Box>
+  );
 }
 
 function Button({ label, selected }: { label: string; selected: boolean }) {
@@ -668,6 +705,8 @@ function stepKeys(step: Step | undefined, ui: Ui): string {
       return "←→ or y/n · Enter answers · ";
     case "open":
       return "Enter when done · o opens again · ";
+    case "run":
+      return "running, the queue moves on when it succeeds · ";
     default:
       return "";
   }

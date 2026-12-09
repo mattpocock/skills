@@ -45,6 +45,7 @@ Each verb queues one step and returns its id at once; the pane shows them in ord
 | `ask KEY "<prompt>" [--secret] [--to .env\|gh-secret\|gh-var]...` | A typed value, written to every `--to` the moment it's given |
 | `choose "<prompt>" <option>...` | Pick one from a list |
 | `confirm "<question>"` | Yes / No, No selected first |
+| `run [--env KEY]... -- <cmd...>` | A command (a migration, a deploy, a smoke test) that runs in the pane when the user reaches it, with those values injected and every secret masked |
 
 Hold this bar:
 
@@ -54,13 +55,14 @@ Hold this bar:
 - **`confirm` before anything irreversible**, and act only on `"value": true`.
 - **Queue the whole happy path**: every step to the end, as if each one goes well. When one doesn't, the user sends you a message, the queue pauses, and you `clear` and re-plan from there.
 
-To run a command that needs captured values (a CLI login, a migration, a smoke test), use `exec --env KEY [--env KEY2] -- <cmd...>`. It runs in the pane with those values injected and returns the masked output and exit code. Reach secret values only this way.
+Commands belong in the queue as `run`, so the happy path carries on through them without waiting on you. Use `exec --env KEY [--env KEY2] -- <cmd...>` only when you need the output before you can plan the next step (does this resource exist yet?): it runs once the queue drains and returns the masked output and exit code. Reach secret values only through `run` or `exec`.
 
 ## 4. React to each event
 
 | Event | Do |
 | --- | --- |
 | `{"type":"answer","id","key?","value?","set?","kept?","wrote?","failed?"}` | Move on. A `failed` destination: tell the user, or queue a step to fix it |
+| `{"type":"ran","id","code","output"}` | A `run` finished, `output` masked. Exit 0: the queue has moved on. Anything else pauses it: re-plan from the output as for a message |
 | `{"type":"message","text"}` | The queue is paused. Re-plan from the message: `clear` to drop what's queued, or queue the new steps (either resumes it) |
 | `{"type":"bail"}` | The user ended the session. Stop queueing, summarise what's done and what's left in chat |
 

@@ -43,6 +43,13 @@ describe("parse", () => {
     expect(() => parse(["exec", "--env", "A"], cwd)).toThrow(/after --/);
   });
 
+  it("parses run as a queued step, with env keys and the command after --", () => {
+    expect(parse(["run", "--env", "A", "--", "npm", "test"], cwd)).toEqual({
+      verb: "enqueue", step: { kind: "run", env: ["A"], cmd: ["npm", "test"], cwd },
+    });
+    expect(() => parse(["run"], cwd)).toThrow(/run needs a command after --/);
+  });
+
   it("parses title, and refuses an empty one", () => {
     expect(parse(["title", "Stripe", "setup"], cwd)).toEqual({ verb: "title", text: "Stripe setup" });
     expect(() => parse(["title"], cwd)).toThrow(/title needs/);

@@ -257,3 +257,58 @@ describe("Session.resolveEnv", () => {
     expect(() => session.resolveEnv(["MISSING"], dir)).toThrow(/no value for MISSING/);
   });
 });
+
+describe("Session run steps", () => {
+  const node = (code: string) => [process.execPath, "-e", code];
+
+  it("runs when it reaches the screen, masks secrets, and moves on after exit 0", async () => {
+    const dir = tempDir();
+    const { session } = fakeSession();
+    session.enqueue({ kind: "ask", key: "TOKEN", prompt: "Token?", secret: true, to: [], cwd: dir });
+    const run = session.enqueue({ kind: "run", env: ["TOKEN"], cmd: node("console.log('t=' + process.env.TOKEN)"), cwd: dir });
+    const next = session.enqueue({ kind: "confirm", prompt: "After?" });
+    expect(session.runState(run.id)).toEqual({ output: "" });
+    await session.answer(session.current()!.id, "sk_live_SECRET");
+    await session.wait().event;
+    const ran = await session.wait().event;
+    expect(ran).toEqual({ type: "ran", id: run.id, code: 0, output: "t=***\n" });
+    expect(JSON.stringify(ran)).not.toContain("sk_live_SECRET");
+    expect(session.current()?.id).toBe(next.id);
+    expect(session.timeline().find((r) => r.id === run.id)).toMatchObject({ status: "done", detail: "exit 0" });
+  });
+
+  it("pauses the queue on a non-zero exit until the agent re-plans", async () => {
+    const { session } = fakeSession();
+    const run = session.enqueue({ kind: "run", env: [], cmd: node("console.error('boom'); process.exit(3)"), cwd: tempDir() });
+    session.enqueue({ kind: "confirm", prompt: "After?" });
+    expect(await session.wait().event).toEqual({ type: "ran", id: run.id, code: 3, output: "boom\n" });
+    expect(session.paused).toBe(true);
+    expect(session.pausedFor).toBe("run");
+    expect(session.current()).toBeUndefined();
+    expect(session.clear()).toBe(1);
+    const retry = session.enqueue({ kind: "confirm", prompt: "Retry?" });
+    expect(session.current()?.id).toBe(retry.id);
+  });
+
+  it("keeps stdout and stderr in one ordered stream, still masked", async () => {
+    const dir = tempDir();
+    const { session } = fakeSession();
+    session.enqueue({ kind: "ask", key: "K", prompt: "K?", secret: true, to: [], cwd: dir });
+    session.enqueue({
+      kind: "run", env: ["K"], cwd: dir,
+      cmd: node("process.stdout.write('a ' + process.env.K + ' b\\n'); setTimeout(() => process.stderr.write('c\\n'), 50)"),
+    });
+    await session.answer(session.current()!.id, "secretvalue");
+    await session.wait().event;
+    expect(await session.wait().event).toMatchObject({ code: 0, output: "a *** b\nc\n" });
+  });
+
+  it("reports a missing value as a failed run instead of starting it", async () => {
+    const { session } = fakeSession();
+    const run = session.enqueue({ kind: "run", env: ["NOPE"], cmd: node("1"), cwd: tempDir() });
+    const event = await session.wait().event;
+    expect(event).toMatchObject({ type: "ran", id: run.id, code: 2 });
+    expect((event as { output: string }).output).toMatch(/no value for NOPE/);
+    expect(session.pausedFor).toBe("run");
+  });
+});

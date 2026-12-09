@@ -17,6 +17,9 @@ The agent drives that pane with verbs (each queues a step and prints JSON):
   wizard choose "<prompt>" <option>...      pick one with the arrows or a number
                                             (2 to 9 options)
   wizard confirm "<question>"               Yes / No, No selected
+  wizard run [--env KEY]... -- <cmd...>     run cmd in the pane when the user
+                                            reaches it, secrets printed as ***;
+                                            exit 0 moves on, anything else pauses
 
 Agent-only verbs:
   wizard title "<text>"                     name the session in the pane's header
@@ -73,7 +76,9 @@ export function parse(argv: string[], cwd: string): Request | "pane" | "help" | 
     case "done":
       return rest.length ? { verb: "done", text: rest.join(" ") } : { verb: "done" };
     case "exec":
-      return parseExec(rest, cwd);
+      return { verb: "exec", ...parseCommand("exec", rest), cwd };
+    case "run":
+      return enqueue({ kind: "run", ...parseCommand("run", rest), cwd });
     default:
       throw new UsageError(`unknown verb: ${verb}`);
   }
@@ -116,7 +121,7 @@ function destination(value: string, cwd: string): Destination {
   throw new UsageError(`--to takes a .env file, gh-secret or gh-var, not ${value}`);
 }
 
-function parseExec(args: string[], cwd: string): Request {
+function parseCommand(verb: string, args: string[]): { env: string[]; cmd: string[] } {
   const env: string[] = [];
   let i = 0;
   for (; i < args.length && args[i] !== "--"; i++) {
@@ -125,12 +130,12 @@ function parseExec(args: string[], cwd: string): Request {
       if (!KEY_PATTERN.test(key)) throw new UsageError(`not a KEY: ${key}`);
       env.push(key);
     } else {
-      throw new UsageError(`exec: unexpected ${args[i]} (put the command after --)`);
+      throw new UsageError(`${verb}: unexpected ${args[i]} (put the command after --)`);
     }
   }
   const cmd = args.slice(i + 1);
-  if (cmd.length === 0) throw new UsageError("exec needs a command after --");
-  return { verb: "exec", env, cmd, cwd };
+  if (cmd.length === 0) throw new UsageError(`${verb} needs a command after --`);
+  return { env, cmd };
 }
 
 function version(): string {

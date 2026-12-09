@@ -1,7 +1,14 @@
 import { basename, join } from "node:path";
 import { type Runner, runCommand, writeDestinations } from "./destinations.js";
 import { type ExistingValue, readEnvValue } from "./env-file.js";
+import { spawnMasked } from "./exec.js";
 import type { AgentEvent, AnswerEvent, Destination, Step, StepInput } from "./protocol.js";
+
+export type RunState = { output: string; code?: number };
+
+/** How much of a `run`'s output the pane keeps, and how much its event carries. */
+const MAX_RUN_OUTPUT = 64_000;
+const MAX_EVENT_OUTPUT = 4_000;
 
 export type Tone = "say" | "info" | "ok" | "warn" | "user";
 export type HistoryItem = { text: string; tone: Tone };
@@ -33,6 +40,8 @@ export type TimelineRow = {
   status: "done" | "current" | "queued";
   /** For answered steps: what was picked, as a few words. */
   detail?: string;
+  /** A `run` that exited non-zero. */
+  failed?: true;
   badges: Badge[];
 };
 
@@ -58,6 +67,10 @@ export class Session {
   /** Set by the agent's `title` verb, shown in the header. */
   title = DEFAULT_TITLE;
   paused = false;
+  /** Why the queue is paused: the user sent a message, or a queued `run` failed. */
+  pausedFor: "message" | "run" | undefined;
+  /** The last queued `run` that failed, shown while the queue is paused for it. */
+  failedRun: Extract<Step, { kind: "run" }> | undefined;
   finishText: string | undefined;
   completed = 0;
   /** The agent has been told about the bail, so the pane may close. */
@@ -79,6 +92,9 @@ export class Session {
   private openDone = new Set<string>();
   private defaults = new Map<string, AskDefault>();
   private chain: Promise<void> = Promise.resolve();
+  /** Output so far of each queued `run` that has started, and its exit code once done. */
+  private runs = new Map<string, RunState>();
+  private killRun: (() => void) | undefined;
   private answered: TimelineRow[] = [];
   private keys = new Map<string, KeySummary>();
 
@@ -108,6 +124,11 @@ export class Session {
 
   didOpenFail(id: string): boolean {
     return this.openFailed.has(id);
+  }
+
+  /** A queued `run`'s output so far, and its exit code once it has finished. */
+  runState(id: string): RunState {
+    return this.runs.get(id) ?? { output: "" };
   }
 
   /** Whether the opener has run for an `open` step yet, and how it went. */
@@ -189,6 +210,7 @@ export class Session {
     if (this.status !== "running") return;
     const during = this.current()?.id;
     this.paused = true;
+    this.pausedFor = "message";
     this.history.push({ text: `you: ${text}`, tone: "user" });
     this.push({ type: "message", text, ...(during ? { during } : {}) });
     this.notify();
@@ -197,6 +219,7 @@ export class Session {
   bail(): void {
     if (this.status !== "running") return;
     this.status = "bailed";
+    this.killRun?.();
     this.push({ type: "bail" });
     this.notify();
   }
@@ -313,13 +336,14 @@ export class Session {
     if (step.kind !== "ask") this.answeredRow(step, detail);
     this.steps.shift();
     this.completed++;
-    this.settle();
+    // Chain the write before settling, so a `run` shown next starts after it.
     const done = this.chain.then(async () => {
       if (write) await write();
       this.push(event);
       this.notify();
     });
     this.chain = done;
+    this.settle();
     return done;
   }
 
@@ -456,11 +480,55 @@ export class Session {
       this.completed++;
       head = this.current();
     }
+    if (head?.kind === "run" && !this.runs.has(head.id)) this.startRun(head);
     if (head?.kind === "open" && this.openedId !== head.id) {
       this.openedId = head.id;
       this.runOpener(head);
     }
     this.notify();
+  }
+
+  /**
+   * Runs a queued `run` once every earlier answer has been written. Exit 0
+   * moves the queue on; anything else pauses it until the agent re-plans.
+   */
+  private startRun(step: Extract<Step, { kind: "run" }>): void {
+    const state: RunState = { output: "" };
+    this.runs.set(step.id, state);
+    const done = this.chain.then(async () => {
+      let code: number;
+      try {
+        const { env, masked } = this.resolveEnvForExec(step.env, step.cwd);
+        const child = spawnMasked(step.cmd, step.cwd, env, [...masked, ...this.secretValues()], (_, data) => {
+          state.output = (state.output + data).slice(-MAX_RUN_OUTPUT);
+          this.notify();
+        }, true);
+        this.killRun = child.kill;
+        code = await child.done;
+      } catch (error) {
+        state.output += `${(error as Error).message}\n`;
+        code = 2;
+      }
+      this.killRun = undefined;
+      state.code = code;
+      if (this.status !== "running") return;
+      const row = this.answeredRow(step, `exit ${code}`);
+      if (code !== 0) {
+        row.failed = true;
+        this.failedRun = step;
+      }
+      if (this.steps[0]?.id === step.id) {
+        this.steps.shift();
+        this.completed++;
+      }
+      if (code !== 0) {
+        this.paused = true;
+        this.pausedFor = "run";
+      }
+      this.push({ type: "ran", id: step.id, code, output: state.output.slice(-MAX_EVENT_OUTPUT) });
+      this.settle();
+    });
+    this.chain = done;
   }
 
   private assertRunning(): void {
@@ -483,6 +551,8 @@ function describe(step: Exclude<Step, { kind: "say" }>): Pick<TimelineRow, "id" 
     case "choose":
     case "confirm":
       return { id, kind, label: step.prompt };
+    case "run":
+      return { id, kind, label: `Run ${step.cmd.join(" ")}` };
   }
 }
 

@@ -18,7 +18,8 @@ export type StepInput =
       cwd: string;
     }
   | { kind: "choose"; prompt: string; options: string[] }
-  | { kind: "confirm"; prompt: string };
+  | { kind: "confirm"; prompt: string }
+  | { kind: "run"; env: string[]; cmd: string[]; cwd: string };
 
 export type Step = StepInput & { id: string };
 
@@ -49,6 +50,8 @@ export type AnswerEvent = {
 export type AgentEvent =
   | AnswerEvent
   | { type: "message"; text: string; during?: string }
+  /** A queued `run` finished. A non-zero `code` pauses the queue until the agent re-plans. */
+  | { type: "ran"; id: string; code: number; output: string }
   | { type: "bail" }
   | { type: "done" };
 

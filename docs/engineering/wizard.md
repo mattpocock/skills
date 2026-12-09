@@ -2,7 +2,7 @@
 
 `wizard` walks you, step by step, through a procedure only a human can do: wiring up third-party services, running a one-off migration, moving a project from state A to state B. You run a small pane, `@ai-hero/wizard`, in a second terminal. The [agent](https://www.aihero.dev/ai-coding-dictionary/agent) drives it: it opens each URL, says what to click and copy, takes what you paste, and writes it into `.env` files and GitHub Actions secrets and variables.
 
-The agent stays live the whole way. It doesn't write a script up front and hand it over; it queues a few steps at a time and reads each answer as you give it. When a page looks different from what it expected, or you already have a key, you tell it from the pane and it re-plans. Your secrets still never reach it: they stay in the pane and the places they're written to.
+The agent stays live the whole way. It doesn't write a script up front and hand it over; it queues the whole happy path, commands included, and reads each answer as you give it. When a page looks different from what it expected, or you already have a key, you tell it from the pane and it re-plans. Your secrets still never reach it: they stay in the pane and the places they're written to.
 
 ## When to reach for it
 
@@ -15,7 +15,7 @@ Reach for it when the next thing blocking you is a trip through a dashboard:
 | A new dev needs six services configured before the app boots | Opens each dashboard in order, captures the keys, writes them to `.env` and CI |
 | A one-off migration needs switches flipped in a specific order | Sequences the irreversible steps behind confirmation prompts |
 | A project has to move from state A to state B once | Walks the transition and reports what it could not do |
-| A command needs a key you just created (a login, a smoke test) | Runs it inside the pane with the key injected, and shows the agent only masked output |
+| A command needs a key you just created (a migration, a smoke test) | Queues it as a step that runs inside the pane when you reach it, with the key injected. The agent sees only masked output, and a failure pauses the queue so it can re-plan |
 
 Don't reach for it to *decide* what to build; for that, [grill-with-docs](https://aihero.dev/skills-grill-with-docs) and [to-spec](https://aihero.dev/skills-to-spec) are the tools.
 

@@ -441,3 +441,18 @@ describe("ending", () => {
     expect(frame()).toMatch(/NAME\s+Ada/);
   });
 });
+
+describe("run card", () => {
+  it("shows the command and its output, then says when it failed", async () => {
+    const { session, frame } = await setup();
+    session.enqueue({ kind: "run", env: [], cmd: [process.execPath, "-e", "console.log('hello from run'); setTimeout(() => process.exit(1), 200)"], cwd: tempDir() });
+    await new Promise((r) => setTimeout(r, 120));
+    expect(frame()).toContain("$ ");
+    expect(frame()).toContain("hello from run");
+    await session.wait().event;
+    await tick();
+    expect(frame()).toContain("It failed. The agent is reading the output");
+    expect(frame()).toContain("hello from run");
+    expect(frame()).toContain("✗ Run");
+  });
+});
