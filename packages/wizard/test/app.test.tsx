@@ -299,7 +299,8 @@ describe("open card", () => {
     session.enqueue({ kind: "say", text: "Grab your API key." });
     session.enqueue({ kind: "open", target: "https://example.com/keys", isUrl: true });
     await tick();
-    expect(frame()).toContain("• Grab your API key.");
+    expect(frame()).toContain("Grab your API key.");
+    expect(frame()).not.toContain("• Grab your API key.");
     expect(frame()).toContain("https://example.com/keys");
     expect(frame()).toContain("opened in your browser ✓");
     expect(opened).toEqual(["https://example.com/keys"]);
@@ -377,12 +378,23 @@ describe("chat strip", () => {
     expect(session.paused).toBe(false);
   });
 
-  it("shows the agent's say lines, newest last", async () => {
+  it("shows only the user's messages, and the agent's say lines go in the box", async () => {
+    const { session, frame } = await setup();
+    session.enqueue({ kind: "say", text: "from the agent" });
+    session.message("from the user");
+    await tick();
+    expect(frame()).toContain("> you: from the user");
+    expect(frame()).toContain("from the agent");
+    expect(frame()).not.toContain("• from the agent");
+  });
+
+  it("the box keeps the agent's last three say lines, newest last", async () => {
     const { session, frame } = await setup();
     for (let i = 1; i <= 6; i++) session.enqueue({ kind: "say", text: `line ${i}` });
     await tick();
-    expect(frame()).toContain("• line 6");
-    expect(frame()).not.toContain("• line 1");
+    expect(frame()).toContain("line 6");
+    expect(frame()).toContain("line 4");
+    expect(frame()).not.toContain("line 3");
   });
 });
 

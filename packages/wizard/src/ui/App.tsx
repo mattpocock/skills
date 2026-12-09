@@ -357,7 +357,24 @@ function Card({
       paddingX={1}
       overflow="hidden"
     >
+      <AgentLines items={session.history} />
       <CardBody session={session} step={step} ui={ui} links={links} focused={focused} />
+    </Box>
+  );
+}
+
+/** The agent's recent `say` lines (and any write warnings), above the current step. */
+function AgentLines({ items }: { items: HistoryItem[] }) {
+  const shown = items.filter((i) => i.tone === "say" || i.tone === "warn").slice(-3);
+  if (shown.length === 0) return null;
+  return (
+    <Box flexDirection="column" marginBottom={1}>
+      {shown.map((item, i) => (
+        <Text key={i} color={item.tone === "warn" ? "yellow" : undefined} dimColor={i < shown.length - 1 && item.tone === "say"}>
+          {item.tone === "warn" ? "! " : ""}
+          {item.text}
+        </Text>
+      ))}
     </Box>
   );
 }
@@ -541,7 +558,7 @@ function Chat({
   width: number;
 }) {
   const shown = lastLines(
-    items.filter((i) => i.tone === "say" || i.tone === "user" || i.tone === "warn"),
+    items.filter((i) => i.tone === "user"),
     lines,
     Math.max(10, width - 2),
   );

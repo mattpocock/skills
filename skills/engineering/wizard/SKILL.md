@@ -52,7 +52,7 @@ Hold this bar:
 - **`--secret` for anything secret.** It hides the typing and keeps the value out of every event.
 - **`--to` every value that persists**, and `gh-secret` / `gh-var` only for names CI actually reads. An existing `.env` value is offered back as the default, so a re-run costs the user one Enter per value already set.
 - **`confirm` before anything irreversible**, and act only on `"value": true`.
-- **Keep the queue short**: a few steps ahead of the user, not the whole procedure, so a message or a surprise answer costs little to re-plan.
+- **Queue the whole happy path**: every step to the end, as if each one goes well. When one doesn't, the user sends you a message, the queue pauses, and you `clear` and re-plan from there.
 
 To run a command that needs captured values (a CLI login, a migration, a smoke test), use `exec --env KEY [--env KEY2] -- <cmd...>`. It runs in the pane with those values injected and returns the masked output and exit code. Reach secret values only this way.
 
