@@ -45,7 +45,7 @@ Each verb queues one step and returns its id at once; the pane shows them in ord
 | `ask KEY "<prompt>" [--secret] [--to .env\|gh-secret\|gh-var]...` | A typed value, written to every `--to` the moment it's given |
 | `choose "<prompt>" <option>...` | Pick one from a list |
 | `confirm "<question>"` | Yes / No, No selected first |
-| `run [--env KEY]... -- <cmd...>` | A command (a migration, a deploy, a smoke test) that runs in the pane when the user reaches it, with those values injected and every secret masked |
+| `run [--env KEY]... [--auto] -- <cmd...>` | A command (a migration, a deploy, a smoke test). The pane shows it and runs it when the user presses Enter, with those values injected and every secret masked. `--auto` runs it without asking: only for read-only checks (`whoami`, a health-check `curl`); anything that writes, migrates, deploys or spends money asks |
 
 Hold this bar:
 

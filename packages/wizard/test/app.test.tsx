@@ -443,9 +443,15 @@ describe("ending", () => {
 });
 
 describe("run card", () => {
-  it("shows the command and its output, then says when it failed", async () => {
-    const { session, frame } = await setup();
-    session.enqueue({ kind: "run", env: [], cmd: [process.execPath, "-e", "console.log('hello from run'); setTimeout(() => process.exit(1), 200)"], cwd: tempDir() });
+  it("asks before running, shows its output, then says when it failed", async () => {
+    const { session, frame, type } = await setup();
+    session.enqueue({ kind: "run", env: [], cmd: [process.execPath, "-e", "console.log('hello from ' + 'run'); setTimeout(() => process.exit(1), 200)"], cwd: tempDir() });
+    await tick();
+    expect(frame()).toContain("Run this?");
+    expect(frame()).toContain("Enter runs it");
+    await new Promise((r) => setTimeout(r, 300));
+    expect(frame()).not.toContain("hello from run");
+    await type(ENTER);
     await new Promise((r) => setTimeout(r, 120));
     expect(frame()).toContain("$ ");
     expect(frame()).toContain("hello from run");

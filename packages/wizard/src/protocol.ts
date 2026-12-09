@@ -19,7 +19,7 @@ export type StepInput =
     }
   | { kind: "choose"; prompt: string; options: string[] }
   | { kind: "confirm"; prompt: string }
-  | { kind: "run"; env: string[]; cmd: string[]; cwd: string };
+  | { kind: "run"; env: string[]; cmd: string[]; cwd: string; auto?: true };
 
 export type Step = StepInput & { id: string };
 

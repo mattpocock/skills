@@ -127,6 +127,11 @@ export class Session {
   }
 
   /** A queued `run`'s output so far, and its exit code once it has finished. */
+  /** Whether a `run` on screen is still waiting for the user's Enter. */
+  awaitingApproval(step: Step): boolean {
+    return step.kind === "run" && !this.runs.has(step.id);
+  }
+
   runState(id: string): RunState {
     return this.runs.get(id) ?? { output: "" };
   }
@@ -285,7 +290,8 @@ export class Session {
 
   /**
    * Answers the step on screen. `ask` takes the typed text (empty keeps the
-   * default), `choose` the 0-based index, `confirm` a boolean, `open` nothing.
+   * default), `choose` the 0-based index, `confirm` a boolean, `open` nothing; `run` nothing,
+   * and starts the command.
    * Returns once the answer has been written and its event queued.
    */
   answer(id: string, input?: string | number | boolean): Promise<void> {
@@ -297,6 +303,12 @@ export class Session {
 
     switch (step.kind) {
       case "say":
+        return Promise.resolve();
+      case "run":
+        if (!this.runs.has(step.id)) {
+          this.startRun(step);
+          this.notify();
+        }
         return Promise.resolve();
       case "open":
         this.history.push({ text: `opened ${step.target}`, tone: "info" });
@@ -480,7 +492,7 @@ export class Session {
       this.completed++;
       head = this.current();
     }
-    if (head?.kind === "run" && !this.runs.has(head.id)) this.startRun(head);
+    if (head?.kind === "run" && head.auto && !this.runs.has(head.id)) this.startRun(head);
     if (head?.kind === "open" && this.openedId !== head.id) {
       this.openedId = head.id;
       this.runOpener(head);

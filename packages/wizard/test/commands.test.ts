@@ -48,6 +48,9 @@ describe("parse", () => {
       verb: "enqueue", step: { kind: "run", env: ["A"], cmd: ["npm", "test"], cwd },
     });
     expect(() => parse(["run"], cwd)).toThrow(/run needs a command after --/);
+    expect(parse(["run", "--auto", "--", "ls", "--auto"], cwd)).toEqual({
+      verb: "enqueue", step: { kind: "run", env: [], cmd: ["ls", "--auto"], cwd, auto: true },
+    });
   });
 
   it("parses title, and refuses an empty one", () => {

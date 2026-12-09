@@ -161,7 +161,9 @@ function onStepKey(session: Session, ui: Ui, step: Step, input: string, key: Key
   const enter = key.return && !ui.pasting;
   switch (step.kind) {
     case "say":
+      return;
     case "run":
+      if (enter) void session.answer(step.id);
       return;
     case "open":
       if (enter) void session.answer(step.id);
@@ -512,6 +514,16 @@ function CardBody({
 
 /** A queued command and the last lines of its masked output. */
 function RunOutput({ session, step }: { session: Session; step: Extract<Step, { kind: "run" }> }) {
+  if (session.awaitingApproval(step)) {
+    return (
+      <Box flexDirection="column">
+        <Text>Run this?</Text>
+        <Box marginTop={1}>
+          <Text bold>$ {step.cmd.join(" ")}</Text>
+        </Box>
+      </Box>
+    );
+  }
   const { output } = session.runState(step.id);
   const lines = output.replace(/\n$/, "").split("\n").slice(-RUN_LINES);
   return (
@@ -684,7 +696,7 @@ function Footer({ session, step, ui }: { session: Session; step: Step | undefine
   } else if (ui.focus === "chat") {
     keys = "Enter sends and pauses the steps · Esc or Tab back to the step · Ctrl-C bails out";
   } else {
-    keys = `${stepKeys(step, ui)}Tab chat · Ctrl-C bails out`;
+    keys = `${stepKeys(session, step, ui)}Tab chat · Ctrl-C bails out`;
   }
   return (
     <Text dimColor wrap="truncate-end">
@@ -693,7 +705,7 @@ function Footer({ session, step, ui }: { session: Session; step: Step | undefine
   );
 }
 
-function stepKeys(step: Step | undefined, ui: Ui): string {
+function stepKeys(session: Session, step: Step | undefined, ui: Ui): string {
   switch (step?.kind) {
     case "ask":
       return `Enter answers · ←→ move · Ctrl-U clears · ${
@@ -706,7 +718,9 @@ function stepKeys(step: Step | undefined, ui: Ui): string {
     case "open":
       return "Enter when done · o opens again · ";
     case "run":
-      return "running, the queue moves on when it succeeds · ";
+      return session.awaitingApproval(step)
+        ? "Enter runs it · "
+        : "running, the queue moves on when it succeeds · ";
     default:
       return "";
   }

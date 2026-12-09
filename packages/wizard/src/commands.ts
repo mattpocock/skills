@@ -17,9 +17,11 @@ The agent drives that pane with verbs (each queues a step and prints JSON):
   wizard choose "<prompt>" <option>...      pick one with the arrows or a number
                                             (2 to 9 options)
   wizard confirm "<question>"               Yes / No, No selected
-  wizard run [--env KEY]... -- <cmd...>     run cmd in the pane when the user
-                                            reaches it, secrets printed as ***;
-                                            exit 0 moves on, anything else pauses
+  wizard run [--env KEY]... [--auto] -- <cmd...>
+                                            show cmd and run it when the user
+                                            presses Enter (--auto: at once),
+                                            secrets printed as ***; exit 0
+                                            moves on, anything else pauses
 
 Agent-only verbs:
   wizard title "<text>"                     name the session in the pane's header
@@ -78,7 +80,13 @@ export function parse(argv: string[], cwd: string): Request | "pane" | "help" | 
     case "exec":
       return { verb: "exec", ...parseCommand("exec", rest), cwd };
     case "run":
-      return enqueue({ kind: "run", ...parseCommand("run", rest), cwd });
+      {
+      const auto = rest.indexOf("--auto");
+      const dash = rest.indexOf("--");
+      const flagged = auto !== -1 && (dash === -1 || auto < dash);
+      const args = flagged ? rest.filter((_, i) => i !== auto) : rest;
+      return enqueue({ kind: "run", ...parseCommand("run", args), cwd, ...(flagged ? { auto: true as const } : {}) });
+    }
     default:
       throw new UsageError(`unknown verb: ${verb}`);
   }

@@ -15,7 +15,7 @@ Reach for it when the next thing blocking you is a trip through a dashboard:
 | A new dev needs six services configured before the app boots | Opens each dashboard in order, captures the keys, writes them to `.env` and CI |
 | A one-off migration needs switches flipped in a specific order | Sequences the irreversible steps behind confirmation prompts |
 | A project has to move from state A to state B once | Walks the transition and reports what it could not do |
-| A command needs a key you just created (a migration, a smoke test) | Queues it as a step that runs inside the pane when you reach it, with the key injected. The agent sees only masked output, and a failure pauses the queue so it can re-plan |
+| A command needs a key you just created (a migration, a smoke test) | Queues it as a step: the pane shows the exact command and runs it when you press Enter, with the key injected. Read-only checks run without asking. The agent sees only masked output, and a failure pauses the queue so it can re-plan |
 
 Don't reach for it to *decide* what to build; for that, [grill-with-docs](https://aihero.dev/skills-grill-with-docs) and [to-spec](https://aihero.dev/skills-to-spec) are the tools.
 
