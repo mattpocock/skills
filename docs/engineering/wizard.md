@@ -22,7 +22,7 @@ Don't reach for it to *decide* what to build; for that, [grill-with-docs](https:
 ## Prerequisites
 
 - **Node 20 or later**, for `npx @ai-hero/wizard@1`.
-- **A second terminal in the same repo.** The pane and the agent find each other by the repo root, so both have to run inside it.
+- **A second terminal in the same repo.** The pane and the agent find each other by the repo root, so both have to run inside it. The agent queues the route before you open the pane, so it is waiting for you when you start it.
 - **`gh`, signed in**, only when a value goes to a GitHub secret or variable. If it's missing, that write fails without stopping the session, and the closing screen lists it as something to set by hand.
 
 ## The pane and the queue

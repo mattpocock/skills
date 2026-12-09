@@ -1,15 +1,17 @@
 import { readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
-import { request } from "./client.js";
+import { NoPaneError, request } from "./client.js";
 import { repoRoot, socketPathFor } from "./paths.js";
-import type { Destination, Request, StepInput } from "./protocol.js";
+import type { Destination, Reply, Request, StepInput } from "./protocol.js";
+import { spool, spoolPathFor } from "./spool.js";
 
 const USAGE = `wizard: walk a human through the steps only they can take.
 
 The human runs it with no arguments, in a second terminal pane:
   npx @ai-hero/wizard@1
 
-The agent drives that pane with verbs (each queues a step and prints JSON):
+The agent drives that pane with verbs (each queues a step and prints JSON;
+with no pane open yet, steps wait for it):
   wizard say "<text>"                       an instruction line
   wizard open <url|path>                    open a URL or file, wait for Enter
   wizard ask KEY "<prompt>" [--secret] [--to .env|gh-secret|gh-var]...
@@ -25,8 +27,10 @@ The agent drives that pane with verbs (each queues a step and prints JSON):
 
 Agent-only verbs:
   wizard title "<text>"                     name the session in the pane's header
-                                            (shown at once, not queued)
+                                            (shown at once; with no pane open,
+                                            starts a fresh plan)
   wizard wait                               block for the next event, print it
+                                            (waits for the pane to open first)
   wizard exec --env KEY [--env KEY]... -- <cmd...>
                                             run cmd in the pane with answers
                                             injected, secrets printed as ***
@@ -177,42 +181,62 @@ export async function main(argv: string[]): Promise<number> {
   }
 
   let code = 0;
-  try {
-    await request(socketPath, parsed, (reply) => {
-      switch (reply.type) {
-        case "stdout":
-          process.stdout.write(reply.data);
-          break;
-        case "stderr":
-          process.stderr.write(reply.data);
-          break;
-        case "exit":
-          code = reply.code;
-          break;
-        case "error":
-          process.stderr.write(`${reply.message}\n`);
-          code = 1;
-          break;
-        case "event":
-          process.stdout.write(`${JSON.stringify(reply.event)}\n`);
-          break;
-        case "queued":
-          process.stdout.write(`${JSON.stringify({ id: reply.id, position: reply.position })}\n`);
-          break;
-        case "cleared":
-          process.stdout.write(`${JSON.stringify({ cleared: reply.count })}\n`);
-          break;
-        case "titled":
-          process.stdout.write(`${JSON.stringify({ title: reply.title })}\n`);
-          break;
-        case "done":
-          process.stdout.write(`${JSON.stringify({ done: true })}\n`);
-          break;
+  const onReply = (reply: Reply) => {
+    switch (reply.type) {
+      case "stdout":
+        process.stdout.write(reply.data);
+        break;
+      case "stderr":
+        process.stderr.write(reply.data);
+        break;
+      case "exit":
+        code = reply.code;
+        break;
+      case "error":
+        process.stderr.write(`${reply.message}\n`);
+        code = 1;
+        break;
+      case "event":
+        process.stdout.write(`${JSON.stringify(reply.event)}\n`);
+        break;
+      case "queued":
+        process.stdout.write(`${JSON.stringify({ id: reply.id, position: reply.position })}\n`);
+        break;
+      case "cleared":
+        process.stdout.write(`${JSON.stringify({ cleared: reply.count })}\n`);
+        break;
+      case "titled":
+        process.stdout.write(`${JSON.stringify({ title: reply.title })}\n`);
+        break;
+      case "done":
+        process.stdout.write(`${JSON.stringify({ done: true })}\n`);
+        break;
+    }
+  };
+  for (;;) {
+    try {
+      await request(socketPath, parsed, onReply);
+      return code;
+    } catch (error) {
+      if (!(error instanceof NoPaneError)) {
+        process.stderr.write(`${(error as Error).message}\n`);
+        return 1;
       }
-    });
-  } catch (error) {
-    process.stderr.write(`${(error as Error).message}\n`);
-    return 1;
+      // No pane yet: `wait` waits for one, and steps queue up for it.
+      if (parsed.verb === "wait") {
+        await new Promise((r) => setTimeout(r, 500));
+        continue;
+      }
+      const reply = spool(spoolPathFor(socketPath), parsed);
+      if (!reply) {
+        process.stderr.write(`${error.message}\n`);
+        return 1;
+      }
+      if (reply.type !== "cleared") {
+        process.stderr.write("the pane isn't open yet: queued for when the user starts it\n");
+      }
+      onReply(reply);
+      return code;
+    }
   }
-  return code;
 }

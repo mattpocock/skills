@@ -7,6 +7,7 @@ import { NO_PANE_MESSAGE, NoPaneError, request } from "../src/client.js";
 import { repoRoot, socketPathFor } from "../src/paths.js";
 import type { AgentEvent, Reply, Request } from "../src/protocol.js";
 import { PaneAlreadyRunningError, type PaneServer, startServer } from "../src/server.js";
+import { spool, spoolPathFor } from "../src/spool.js";
 import { fakeSession, rawRequest, tempDir, tick } from "./helpers.js";
 
 const closers: PaneServer[] = [];
@@ -234,5 +235,45 @@ describe("pane server", () => {
     const server = await startServer(fakeSession().session, socketPath);
     closers.push(server);
     expect(existsSync(socketPath)).toBe(true);
+  });
+});
+
+describe("queueing before the pane opens", () => {
+  const say = (text: string): Request => ({ verb: "enqueue", step: { kind: "say", text } });
+  const confirm = (prompt: string): Request => ({ verb: "enqueue", step: { kind: "confirm", prompt } });
+
+  it("hands out the ids the pane will use, then replays the plan when it starts", async () => {
+    const socketPath = join(tempDir(), "wizard.sock");
+    const path = spoolPathFor(socketPath);
+    expect(spool(path, { verb: "title", text: "Set up Stripe" })).toEqual({ type: "titled", title: "Set up Stripe" });
+    expect(spool(path, say("Plan"))).toEqual({ type: "queued", id: "s1", position: 1 });
+    expect(spool(path, confirm("Ready?"))).toEqual({ type: "queued", id: "s2", position: 2 });
+    const fake = fakeSession();
+    closers.push(await startServer(fake.session, socketPath));
+    expect(fake.session.title).toBe("Set up Stripe");
+    expect(fake.session.current()).toMatchObject({ id: "s2", kind: "confirm" });
+    expect(existsSync(path)).toBe(false);
+    const replies: Reply[] = [];
+    await request(socketPath, confirm("Next?"), (r) => replies.push(r));
+    expect(replies[0]).toMatchObject({ type: "queued", id: "s3" });
+  });
+
+  it("starts a fresh plan on title, empties it on clear, and refuses other verbs", () => {
+    const path = spoolPathFor(join(tempDir(), "wizard.sock"));
+    spool(path, say("stale"));
+    spool(path, { verb: "title", text: "New" });
+    expect(spool(path, say("fresh"))).toMatchObject({ id: "s1" });
+    expect(spool(path, { verb: "clear" })).toEqual({ type: "cleared", count: 1 });
+    expect(existsSync(path)).toBe(false);
+    expect(spool(path, { verb: "wait" })).toBeUndefined();
+    expect(spool(path, { verb: "done" })).toBeUndefined();
+  });
+
+  it("leaves the plan alone when a pane is already running", async () => {
+    const { socketPath } = await pane();
+    const path = spoolPathFor(socketPath);
+    spool(path, say("queued"));
+    await expect(startServer(fakeSession().session, socketPath)).rejects.toBeInstanceOf(PaneAlreadyRunningError);
+    expect(existsSync(path)).toBe(true);
   });
 });

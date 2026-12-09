@@ -20,23 +20,24 @@ For each step, write the precise path a human follows: which URL, what to click,
 
 **Done when:** every step is named in dependency order, and for each value you know where the human gets it, where it's written (`.env`, a GitHub secret or variable, several, or nowhere), and whether it's secret.
 
-## 2. Start the pane
+## 2. Queue the plan, then start the pane
 
-Ask the user to run this in a second terminal, from this repo:
+Queue before the user opens the pane, so the whole route is waiting when it starts. Every verb below is `npx @ai-hero/wizard@1 <verb>`, run from this repo; `--help` lists them all with their flags. With no pane open yet, the verbs hold the steps for it and still return their ids.
+
+1. Name the session with `title "<what this sets up>"`. It starts a fresh plan and shows in the pane's header.
+2. Queue the whole happy path (section 3), starting with a `say` that gives the plan in a sentence.
+3. Start `wait` in the background. It waits for the pane to open, then blocks until the next event, prints it as one JSON line, and exits. Re-run it after every event, for the whole session, so you always hear the next one.
+4. Ask the user to run this in a second terminal, from this repo (the pane and your verbs find each other by the repo root):
 
 ```sh
 npx @ai-hero/wizard@1
 ```
 
-It shows "waiting for the agent". The pane and your verbs find each other by the repo root, so both must run inside the same repo. Every verb below is `npx @ai-hero/wizard@1 <verb>`; `--help` lists them all with their flags.
-
-Once it's up, name the session with `title "<what this sets up>"`: it shows in the pane's header at once, not queued. Then start `wait` in the background. It blocks until the next event, prints it as one JSON line, and exits. Re-run it after every event, for the whole session, so you always hear the next one.
-
-**Done when:** a first `say` (the plan in a sentence) returns a step id. A "no wizard pane running" error means the pane isn't up yet: ask again.
+**Done when:** the plan is queued, `wait` is running, and the user has been asked to open the pane.
 
 ## 3. Queue small steps
 
-Each verb queues one step and returns its id at once; the pane shows them in order.
+Each verb queues one step and returns its id at once, pane open or not; the pane shows them in order.
 
 | Verb | Use it for |
 | --- | --- |

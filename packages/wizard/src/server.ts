@@ -3,6 +3,7 @@ import { connect, createServer, type Server, type Socket } from "node:net";
 import { runExec } from "./exec.js";
 import { type Reply, type Request, readLines, writeLine } from "./protocol.js";
 import type { Session } from "./session.js";
+import { remove, replaySpool, spoolPathFor } from "./spool.js";
 
 export class PaneAlreadyRunningError extends Error {
   constructor() {
@@ -15,14 +16,18 @@ export type PaneServer = { close: () => Promise<void> };
 /**
  * Listens on `socketPath` (mode 0600) and serves agent requests against
  * `session`. A socket file left by a crashed pane is removed; a live one is
- * an error.
+ * an error. Steps the agent queued before the pane opened are replayed first.
  */
 export async function startServer(session: Session, socketPath: string): Promise<PaneServer> {
+  const spoolPath = spoolPathFor(socketPath);
   const isPipe = socketPath.startsWith("\\\\");
   if (!isPipe && existsSync(socketPath)) {
     if (await isLive(socketPath)) throw new PaneAlreadyRunningError();
     unlinkSync(socketPath);
   }
+
+  // Replay before listening, so the agent's next step gets the next id.
+  const replayed = replaySpool(session, spoolPath);
 
   const sockets = new Set<Socket>();
   const server: Server = createServer((socket) => {
@@ -47,6 +52,9 @@ export async function startServer(session: Session, socketPath: string): Promise
     process.umask(previous);
   }
   if (!isPipe) chmodSync(socketPath, 0o600);
+  // Pick up anything spooled while the server was starting, then drop the file.
+  replaySpool(session, spoolPath, replayed);
+  remove(spoolPath);
 
   return {
     close: () =>
