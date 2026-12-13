@@ -14,6 +14,8 @@
 // Voice flags, on any verb: --engine say|sapi|espeak-ng|espeak|kokoro,
 // --voice <name>, --tts-command "<cmd>". Style flag, on build and render:
 // --css <file>, a stylesheet layered over kit/house.css for generated frames.
+// `build` burns each line in as a subtitle after its checks; --captions off
+// leaves them out.
 //
 // `setup` installs the dependencies and measures the voice; `build` runs it
 // itself when either is missing. `say` voices one line, to test a voice. A
@@ -30,6 +32,7 @@
 //   { "say": "spoken line", "lit": 42 }                         a Reveal of the frame before
 //   { "say": "spoken line", "html": "frames/01.html" }          your own page (kit/README.md)
 //   { "say": "spoken line", "image": "shots/02.png" }           your own frame, any size (letterboxed)
+//   any entry can add "caption": "factory.ts", the subtitle shown in place of its "say" ("" for none)
 //   { "audio": "takes/03.wav", "html": "frames/03.html" }        your own speech
 //   { "seconds": 2, "image": "end.png" }                         a silent hold
 //
@@ -170,6 +173,7 @@ const readStoryboard = () => {
       n,
       cut: !!own,
       say: e.say,
+      caption: e.caption ?? e.say,
       spec,
       html: base.html,
       image: base.image,
@@ -656,7 +660,7 @@ const stitch = async ({ dir, build, moments }) => {
     const buf = Buffer.alloc(((count * SR) / FPS) * 2);
     samples.copy(buf, 0, 0, Math.min(samples.length, buf.length));
     chunks.push(buf);
-    timeline.push({ n: m.n, cut: m.cut, start: Number((frames / FPS).toFixed(3)), seconds: Number((count / FPS).toFixed(3)), frames: [frames, frames + count], say: m.say ?? null, frame: m.png, db: db === null ? null : Number(db.toFixed(1)) });
+    timeline.push({ n: m.n, cut: m.cut, start: Number((frames / FPS).toFixed(3)), seconds: Number((count / FPS).toFixed(3)), frames: [frames, frames + count], say: m.say ?? null, caption: m.caption || null, frame: m.png, db: db === null ? null : Number(db.toFixed(1)) });
     frames += count;
   }
   const t = frames / FPS;
@@ -749,6 +753,51 @@ const verify = async ({ out, timeline, total, frames }) => {
   return { problems, summary };
 };
 
+// ---------------------------------------------------------------- captions
+
+// Each moment's written line, burned into the picture after verify has
+// matched the clean frames, so a viewer can read what the voice garbles and
+// see a path as it is written. Same encode as stitch; the audio is copied.
+const assTime = (t) => {
+  const cs = Math.round(t * 100);
+  return `${Math.floor(cs / 360000)}:${String(Math.floor(cs / 6000) % 60).padStart(2, "0")}:${String(Math.floor(cs / 100) % 60).padStart(2, "0")}.${String(cs % 100).padStart(2, "0")}`;
+};
+const caption = async ({ out, timeline }) => {
+  const lines = timeline.filter((s) => s.caption);
+  if (!lines.length || flags.captions === "off") return null;
+  if (!/ ass /.test(spawnSync("ffmpeg", ["-hide_banner", "-filters"], { encoding: "utf8" }).stdout)) return "no captions: this ffmpeg has no libass (the ass filter)";
+  const dir = path.dirname(out);
+  const ass = `.captions-${process.pid}.ass`;
+  const text = (t) => t.replace(/\\/g, "\\\\").replace(/[{}]/g, (c) => `\\${c}`).replace(/\n/g, "\\N");
+  fs.writeFileSync(path.join(dir, ass), `[Script Info]
+ScriptType: v4.00+
+PlayResX: ${WIDTH}
+PlayResY: ${HEIGHT}
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Sans,46,&H00FFFFFF,&H00FFFFFF,&H50000000,&H50000000,0,0,0,0,100,100,0,0,3,12,0,2,160,160,48,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+${lines.map((s) => `Dialogue: 0,${assTime(s.start)},${assTime(s.start + s.seconds)},Default,,0,0,0,,${text(s.caption)}`).join("\n")}
+`);
+  const tmp = path.join(dir, `.captioned-${process.pid}.mp4`);
+  const keys = timeline.map((s) => Math.max(0, s.start - 0.001).toFixed(4)).join(",");
+  // Run from the MP4's folder, so the filter's file name needs no escaping.
+  const r = spawnSync("ffmpeg", ["-y", "-hide_banner", "-v", "error", "-i", out, "-vf", `ass=${ass}`,
+    "-c:v", "libx264", "-preset", "superfast", "-tune", "stillimage", "-crf", "26", "-g", String(10 * FPS), "-force_key_frames", keys,
+    "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", tmp], { encoding: "utf8", cwd: dir });
+  fs.rmSync(path.join(dir, ass), { force: true });
+  if (r.status !== 0) {
+    fs.rmSync(tmp, { force: true });
+    return `no captions: ffmpeg failed: ${r.stderr.trim()}`;
+  }
+  fs.renameSync(tmp, out);
+  return null;
+};
+
 // ---------------------------------------------------------------- estimate
 
 // The run time a storyboard's lines will take, before anything is rendered
@@ -802,6 +851,7 @@ const build = async () => {
   const [{ warnings, notes }] = await Promise.all([render(sb), speak(sb)]);
   const st = await stitch(sb);
   const v = await verify(st);
+  const noCaptions = await caption(st);
   const mb = fs.statSync(st.out).size / 1e6;
   for (const s of st.timeline) console.log(`${String(s.n).padStart(3)} ${s.cut ? "C" : " "} ${s.seconds.toFixed(1).padStart(5)}s  ${(s.say ?? "(silent)").slice(0, 90)}`);
   const cuts = st.timeline.filter((s) => s.cut).length;
@@ -809,7 +859,7 @@ const build = async () => {
   console.log(`sheet -> ${path.resolve(String(flags.sheet))}`);
   console.log(`verified: ${v.summary}`);
   for (const n of notes) console.log(`fit ${n}`);
-  const late = [...warnings, ...p.warnings, ...v.problems];
+  const late = [...warnings, ...p.warnings, ...v.problems, ...(noCaptions ? [noCaptions] : [])];
   for (const s of st.timeline) if (s.say && s.seconds > 15.5) late.push(`${s.n}: ${s.seconds.toFixed(1)}s of speech on one frame; split it into two moments`);
   if (mb > 10) late.push("over 10MB: GitHub's free-plan upload limit for videos in comments and PR bodies");
   for (const w of [...new Set(late)]) console.warn(`WARN ${w}`);

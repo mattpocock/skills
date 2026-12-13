@@ -55,7 +55,7 @@ Work in a folder of its own, outside any repo, so nothing in it gets committed b
 
 An entry takes one of `"frame"` (FRAMES.md), `"html"` (a page of your own, for a screen no frame type shows: [`kit/README.md`](kit/README.md)) or `"image"` (a PNG you already have), or none, to hold the frame before as a Reveal. It takes one of `"say"`, `"audio"` (speech you already have) or `"seconds"` (a silent hold).
 
-Write every `"say"` as the voice will read it, literally: respell each identifier, path, number, abbreviation and typo the way a person says it ("req dot ip", "four twenty-nine", "spelt L I M T").
+Write every `"say"` as the voice will read it, literally: respell each identifier, path, number, abbreviation and typo the way a person says it ("req dot ip", "four twenty-nine", "spelt L I M T"). The line also shows on screen as a subtitle. Where the respelling reads badly, give the written form as `"caption"`: `{ "say": "factory dot ts", "caption": "factory.ts" }`.
 
 Done when every moment has its line and its frame, and the plan has about one Cut per idea.
 
