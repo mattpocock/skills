@@ -660,7 +660,7 @@ const stitch = async ({ dir, build, moments }) => {
     const buf = Buffer.alloc(((count * SR) / FPS) * 2);
     samples.copy(buf, 0, 0, Math.min(samples.length, buf.length));
     chunks.push(buf);
-    timeline.push({ n: m.n, cut: m.cut, start: Number((frames / FPS).toFixed(3)), seconds: Number((count / FPS).toFixed(3)), frames: [frames, frames + count], say: m.say ?? null, caption: m.caption || null, frame: m.png, db: db === null ? null : Number(db.toFixed(1)) });
+    timeline.push({ n: m.n, cut: m.cut, start: Number((frames / FPS).toFixed(3)), seconds: Number((count / FPS).toFixed(3)), frames: [frames, frames + count], say: m.say ?? null, caption: m.caption || null, speech: Number(speech.toFixed(3)), frame: m.png, db: db === null ? null : Number(db.toFixed(1)) });
     frames += count;
   }
   const t = frames / FPS;
@@ -758,6 +758,25 @@ const verify = async ({ out, timeline, total, frames }) => {
 // Each moment's written line, burned into the picture after verify has
 // matched the clean frames, so a viewer can read what the voice garbles and
 // see a path as it is written. Same encode as stitch; the audio is copied.
+// A long line shows a phrase at a time, up to 64 characters: the words
+// shared out evenly over the speech (there is no per-word timing), the last
+// phrase held through the gap so the text does not blink between moments.
+// The look is a player's subtitles: low, centred, white on a dark box.
+const PHRASE = 64;
+const phrases = (s) => {
+  const text = s.caption.replace(/\s+/g, " ").trim();
+  const speech = s.speech || s.seconds;
+  const n = Math.ceil(text.length / PHRASE);
+  const words = text.split(" ");
+  const per = Math.ceil(words.length / n);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const t = words.slice(i * per, (i + 1) * per).join(" ");
+    if (t) out.push({ start: s.start + (i * speech) / n, end: s.start + ((i + 1) * speech) / n, text: t });
+  }
+  if (out.length) out.at(-1).end = s.start + s.seconds;
+  return out;
+};
 const assTime = (t) => {
   const cs = Math.round(t * 100);
   return `${Math.floor(cs / 360000)}:${String(Math.floor(cs / 6000) % 60).padStart(2, "0")}:${String(Math.floor(cs / 100) % 60).padStart(2, "0")}.${String(cs % 100).padStart(2, "0")}`;
@@ -777,11 +796,11 @@ WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,Sans,46,&H00FFFFFF,&H00FFFFFF,&H50000000,&H50000000,0,0,0,0,100,100,0,0,3,12,0,2,160,160,48,1
+Style: Default,Inter,52,&H00FFFFFF,&H00FFFFFF,&H40000000,&H40000000,-1,0,0,0,100,100,0,0,3,14,0,2,160,160,76,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-${lines.map((s) => `Dialogue: 0,${assTime(s.start)},${assTime(s.start + s.seconds)},Default,,0,0,0,,${text(s.caption)}`).join("\n")}
+${lines.flatMap(phrases).map((c) => `Dialogue: 0,${assTime(c.start)},${assTime(c.end)},Default,,0,0,0,,${text(c.text)}`).join("\n")}
 `);
   const tmp = path.join(dir, `.captioned-${process.pid}.mp4`);
   const keys = timeline.map((s) => Math.max(0, s.start - 0.001).toFixed(4)).join(",");
