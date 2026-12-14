@@ -632,6 +632,19 @@ const wavHeader = (bytes) => {
 // whole number of frames, so the audio, the timeline and the video agree to
 // the sample. x264 is fast here: a held still is all skipped blocks.
 const FPS = 30;
+// A voice pads each line with silence (Kokoro: about 0.3s before, 0.75s
+// after), which stacked on --gap to a second of dead air at every change.
+// A voiced line is cut to its speech, plus 50ms either side, so --gap is the
+// pause. Silent is below -45 dBFS peak.
+const trimSilence = (s) => {
+  const n = s.length / 2;
+  const pad = Math.round(0.05 * SR);
+  let a = 0;
+  let b = n - 1;
+  while (a < n && Math.abs(s.readInt16LE(a * 2)) < 184) a++;
+  while (b > a && Math.abs(s.readInt16LE(b * 2)) < 184) b--;
+  return a >= n ? s : s.subarray(Math.max(0, a - pad) * 2, Math.min(n, b + 1 + pad) * 2);
+};
 const stitch = async ({ dir, build, moments }) => {
   const gap = Number(flags.gap ?? 0.3);
   const out = path.resolve(String(flags.o ?? flags.out ?? path.join(dir, "animatic.mp4")));
@@ -652,6 +665,7 @@ const stitch = async ({ dir, build, moments }) => {
         samples = pcm(conv);
       }
     }
+    if (m.audio?.startsWith(path.join(build, "voice"))) samples = trimSilence(samples);
     const speech = samples.length / 2 / SR;
     let sum = 0;
     for (let k = 0; k + 1 < samples.length; k += 2) sum += samples.readInt16LE(k) ** 2;
