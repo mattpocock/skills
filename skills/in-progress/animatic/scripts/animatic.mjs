@@ -894,6 +894,7 @@ const build = async () => {
   for (const n of notes) console.log(`fit ${n}`);
   const late = [...warnings, ...p.warnings, ...v.problems, ...(noCaptions ? [noCaptions] : [])];
   for (const s of st.timeline) if (s.say && s.seconds > 15.5) late.push(`${s.n}: ${s.seconds.toFixed(1)}s of speech on one frame; split it into two moments`);
+  if (p.target > 0 && st.total > p.target * 1.1) late.push(`runs ${st.total.toFixed(1)}s, over the ${p.target}s target by ${Math.round(st.total - p.target)}s: cut moments`);
   if (mb > 10) late.push("over 10MB: GitHub's free-plan upload limit for videos in comments and PR bodies");
   for (const w of [...new Set(late)]) console.warn(`WARN ${w}`);
   console.log(`built in ${((Date.now() - t0) / 1000).toFixed(1)}s${late.length ? "" : ", no warnings"}`);
