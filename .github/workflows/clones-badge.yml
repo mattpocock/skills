@@ -1,0 +1,46 @@
+name: Clones badge
+
+# Daily, writes the README's "unique cloners (14 days)" badge to the `badges`
+# branch, so main gets no daily commits. Clone traffic is admin-only, so
+# TRAFFIC_TOKEN is a fine-grained token with Administration: read on this repo.
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  badge:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Write badge
+        env:
+          GH_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          uniques=$(gh api "repos/$REPO/traffic/clones" --jq .uniques)
+          message=$(awk -v n="$uniques" 'BEGIN {
+            if (n >= 1e6) printf "%.1fM", n / 1e6
+            else if (n >= 1e3) printf "%dk", n / 1e3
+            else printf "%d", n }')
+          mkdir badges
+          printf '{"schemaVersion":1,"label":"unique cloners (14 days)","message":"%s","color":"blue"}\n' \
+            "$message" > badges/clones.json
+          cat badges/clones.json
+
+      - name: Push to the badges branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          cd badges
+          git init -q -b badges
+          git add clones.json
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Update clones badge"
+          git push -f "https://x-access-token:$GH_TOKEN@github.com/$REPO.git" badges
