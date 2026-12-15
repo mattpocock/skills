@@ -10,4 +10,5 @@ When you want a round sorted by what matters, ask for it: "which of these are ha
 
 ## Prior requests
 
+- #1386: "grilling: every question looks equally important, so the high-stakes ones are hard to spot"
 - #1430: "grilling: rounds don't show which decisions are high-impact or how sure the recommendation is"
