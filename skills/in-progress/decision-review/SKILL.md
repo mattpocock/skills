@@ -1,34 +1,45 @@
 ---
 name: decision-review
-description: "Review the decisions you haven't seen yet, as an HTML report, and approve, revert or supersede each."
-disable-model-invocation: true
+description: "Catch the user up on recorded decisions as one front page: headlines, where things stand, the rest below the fold, reviewed in a single reply."
 ---
 
-The user is catching up on the decisions recorded in their home repo (`docs/agents/decisions.md`), without reading the code.
+The user is catching up on the decisions recorded in their home repo (`docs/agents/decisions.md`). They want the **story**, not the records: what changed, where things stand now, and the history only as far as it explains the present. The output is a **front page** they read top to bottom once.
 
-## 1. Find the unseen
+## 1. Gather
 
-The user's **cursor** is `~/.config/decision-review/<owner>-<home-repo>.json`: `{"seenUntil": "<ISO timestamp>"}`. Unseen means a `decision` issue updated since then; with no cursor, the last 14 days.
+The user's **cursor** is `~/.config/decision-review/<owner>-<home-repo>.json`: `{"seenUntil": "<ISO timestamp>"}`. Gather every `decision` issue updated since then (with no cursor, every one), plus the live decisions they supersede or touch, for context.
 
 ```sh
-gh issue list -R <owner>/<home-repo> --label decision --state all --search "updated:>=<seenUntil>" --json number,title,body,labels,state,url
+gh issue list -R <owner>/<home-repo> --label decision --state all --limit 500 --search "updated:>=<seenUntil>" --json number,title,body,labels,state,url,updatedAt
 ```
 
-Order them: open ones `REVIEW-POLICY.md` assigns to the user, blocking first, then the rest. Label `live` any `planned` one whose PR has merged.
+## 2. Fold
 
-## 2. Report
+Fold each supersession chain into its latest decision, carrying the history as one line ("adapters from day one, until #31 dropped them for Postgres in Nov"). A decision the code or a later one has overtaken, without being marked superseded, folds the same way: say which overtook it. Nothing overtaken stands on its own on the page.
 
-Write one HTML page and open it. Per decision: the record, whether it waits on the user, and its shape drawn the way the `pr` skill draws a change. Attached screenshots go inline.
+## 3. Rank
 
-## 3. Verdicts
+Group what's left by area of the system. Rank by how much each changes the user's picture of it: one-way doors, reversals, contradictions between decisions, open decisions the policy says block a merge, then blast radius. Two-way doors that confirm the obvious sink.
 
-Take the decisions waiting on the user one at a time, in the chat:
+## 4. Write the front page
 
-- **Approve**: review it as `docs/agents/decisions.md` says; close it once the policy's reviews are done.
-- **Revert**: review it as a revert, with their reason, reopen it, and offer to **record** the reversal.
-- **Supersede**: **record** their new decision, superseding this one.
-- **Skip**: leave it.
+One self-contained HTML page:
 
-## 4. Move the cursor
+1. **Headlines**: the 3 to 5 items ranked highest, each one sentence, its decisions linked beneath.
+2. **Where things stand**: per area, a short paragraph of the current state, written from the live decisions, with folded history inline.
+3. **Below the fold**: every other decision, one line each, two-way doors last.
 
-Set `seenUntil` to when this review began.
+Number every decision on the page by its issue number. Publish it where the user can read it online (the repo's report deploy, if its instructions name one) and send them the link.
+
+## 5. Take one reply
+
+Ask for a single reply: anything they flag, as `revert #n`, `question #n` or `supersede #n: <new decision>`; everything else on the page counts as reviewed by them. Then, as `docs/agents/decisions.md` says:
+
+- mark every unflagged decision reviewed, closing those whose required reviews are now done;
+- review each `revert` as a revert, reopen it, and offer to **record** the reversal;
+- open a thread for each `question`;
+- **record** each `supersede`.
+
+## 6. Move the cursor
+
+Set `seenUntil` to when the gather began.
