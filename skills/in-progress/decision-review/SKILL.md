@@ -1,6 +1,6 @@
 ---
 name: decision-review
-description: "Catch the user up on recorded decisions as one front page: headlines, where things stand, the rest below the fold, reviewed in a single reply."
+description: "Catch the user up on recorded decisions as one front page of articles, reviewed in a single reply."
 ---
 
 The user is catching up on the decisions recorded in their home repo (`docs/agents/decisions.md`). They want the **story**, not the records: what changed, where things stand now, and the history only as far as it explains the present. The output is a **front page** they read top to bottom once.
@@ -17,21 +17,17 @@ gh issue list -R <owner>/<home-repo> --label decision --state all --limit 500 --
 
 Fold each supersession chain into its newest decision, even one that's partly overtaken itself, carrying the history as one line ("adapters from day one, until #31 dropped them for Postgres in Nov"). A decision that a later one or the code **contradicts**, without being marked superseded, folds the same way: say which overtook it. Amended is still standing. Nothing overtaken stands on its own on the page.
 
-## 3. Rank
+## 3. Write the front page
 
-Group what's left by area of the system. Rank by how much each changes the user's picture of it: one-way doors, reversals, contradictions between decisions, open decisions the policy says block a merge, then blast radius. Two-way doors that confirm the obvious sink.
+One self-contained HTML page: a series of **articles**, each with a headline and its own angle on what changed (a subsystem reshaped, a direction reversed, a tension between two decisions, what a week of building settled). The most consequential lead. Be creative with the angles and the layout: the aim is the richest picture of the system in one place.
 
-## 4. Write the front page
+Draw rather than describe, the way the `pr` skill shows a change: pseudocode, call trees, file trees, interface sketches, diagrams and diffs over prose. Folded history goes inline, where it explains the present.
 
-One self-contained HTML page:
+**Complete**: every gathered decision is linked from some article, by its issue number, if only in a closing roundup.
 
-1. **Headlines**: the 3 to 5 items ranked highest, each one sentence, its decisions linked beneath.
-2. **Where things stand**: per area, a short paragraph of the current state, written from the live decisions. Folded history lives here, inline, and only here.
-3. **Below the fold**: every other decision, one line each, two-way doors last.
+Publish it where the user can read it online (the repo's report deploy, if its instructions name one) and send them the link.
 
-Number every decision on the page by its issue number. Publish it where the user can read it online (the repo's report deploy, if its instructions name one) and send them the link.
-
-## 5. Take one reply
+## 4. Take one reply
 
 Ask for a single reply: anything they flag, as `revert #n`, `question #n` or `supersede #n: <new decision>`; everything else on the page counts as reviewed by them. Then, as `docs/agents/decisions.md` says:
 
@@ -40,6 +36,6 @@ Ask for a single reply: anything they flag, as `revert #n`, `question #n` or `su
 - open a thread for each `question`;
 - **record** each `supersede`.
 
-## 6. Move the cursor
+## 5. Move the cursor
 
 Set `seenUntil` to when the gather began.
