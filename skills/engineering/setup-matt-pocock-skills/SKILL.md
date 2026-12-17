@@ -24,8 +24,8 @@ Look at the current repo to understand its starting state. Read whatever exists;
 - `git remote -v` and `.git/config`: is this a GitHub repo? Which one?
 - `AGENTS.md` and `CLAUDE.md` at the repo root: does either exist? Is there already an `## Agent skills` section in either?
 - `GLOSSARY.md` and `GLOSSARY-MAP.md` at the repo root, and the legacy `CONTEXT.md` / `CONTEXT-MAP.md`. If a legacy file exists and is a glossary of domain terms (not, say, the agent context file `CLAUDE.md` links to), offer to `git mv` it to its `GLOSSARY` name and rewrite those names in `docs/agents/domain.md`.
-- `docs/adr/` and any `src/*/docs/adr/` directories: existing ADRs, which move to the home repo in Section D
-- Whether the user already keeps a home repo for decisions (another repo's `docs/agents/decisions.md` names it; ask if you can't tell)
+- `docs/adr/` and any `src/*/docs/adr/` directories
+- The user's home repo for decisions, if they have one (another repo's `docs/agents/decisions.md` names it)
 - `docs/agents/`: does this skill's prior output already exist?
 - `.scratch/`: a sign that a local-markdown issue tracker convention is already in use
 - Is the `triage` skill installed? (a `triage` skill folder alongside this one, or `triage` in your available skills.) This decides whether Section B runs at all.
@@ -66,13 +66,13 @@ Offer **multi-context** (a root `GLOSSARY-MAP.md` pointing to per-context `GLOSS
 
 **Section D: Decisions.**
 
-> Explainer: Decisions (what was chosen, what lost, and who reviewed it) are recorded as issues in a **home repo**, so they're searchable by status across all the team's repos. The home repo also holds `REVIEW-POLICY.md`, the team's rules for who reviews which decisions and whether that blocks a merge.
+> Explainer: Decisions are issues in a GitHub **home repo**, searchable by status across the team's repos, reviewed as its `REVIEW-POLICY.md` says.
 
-Ask which repo is the home repo. Recommend the one the user already uses, if exploration found one; otherwise recommend a dedicated `<owner>/decisions` repo, or this repo itself for a team with only one. It must be a GitHub repo `gh repo view` can reach.
+Ask which repo is the home repo: the user's existing one, else a dedicated `<owner>/decisions`, or this repo for a one-repo team.
 
-If the home repo has no `REVIEW-POLICY.md`, show the user [REVIEW-POLICY.md](./REVIEW-POLICY.md) and ask how their team reviews decisions; its default (a human reviews every agent decision, blocking) is the strictest, and the right answer for a team that hasn't decided. A one-person team often wants "I review every decision; only one-way doors block the merge".
+If it has no `REVIEW-POLICY.md`, ask how the team reviews decisions, starting from [REVIEW-POLICY.md](./REVIEW-POLICY.md), the strictest default.
 
-If exploration found ADRs, recommend moving them: each becomes a closed decision in the home repo, its **Decided by** taken from the git author and commit that added the file, labelled `adr` as well. Then delete the ADR files in the same change.
+If there are ADRs, recommend moving them: each becomes a closed `adr` decision, decided by the author of the commit that added it, and the files are deleted.
 
 ### 3. Confirm and edit
 
@@ -80,7 +80,7 @@ Show the user a draft of:
 
 - The `## Agent skills` block to add to whichever of `CLAUDE.md` / `AGENTS.md` is being edited (see step 4 for selection rules)
 - The contents of `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, `docs/agents/decisions.md`, and `docs/agents/triage-labels.md` (the last only when `triage` is installed)
-- `REVIEW-POLICY.md` for the home repo, if it has none
+- The home repo's `REVIEW-POLICY.md`, if it has none
 
 Let them edit before writing.
 
@@ -115,7 +115,7 @@ The block:
 
 ### Decisions
 
-Recorded and reviewed in [<owner>/<home-repo>](https://github.com/<owner>/<home-repo>) (label `repo/<this-repo>`), the source of truth for why the code is shaped as it is. Read before deciding. See `docs/agents/decisions.md`.
+Recorded in [<owner>/<home-repo>](https://github.com/<owner>/<home-repo>), the source of truth for why the code is shaped as it is. See `docs/agents/decisions.md`.
 ```
 
 On GitLab, end the `### Issue tracker` summary with: "Write merge request (MR) descriptions with the `pr` skill."
@@ -124,7 +124,7 @@ Include the `### Triage labels` sub-block, and write `docs/agents/triage-labels.
 
 When Section B ran on GitHub or GitLab, create each configured label the tracker lacks (`gh label create` / `glab label create`).
 
-In the home repo, create whichever of these labels it lacks: `decision`, `repo/<this-repo>`, `planned`, `live`, `superseded`, `undecided`, `adr`. Commit `REVIEW-POLICY.md` there if it was missing, then move the ADRs if the user agreed.
+In the home repo, create any missing labels (`decision`, `repo/<this-repo>`, `planned`, `live`, `superseded`, `undecided`, `adr`), commit `REVIEW-POLICY.md` if it was missing, and move the ADRs if agreed.
 
 Then write the docs files using the seed templates in this skill folder as a starting point:
 

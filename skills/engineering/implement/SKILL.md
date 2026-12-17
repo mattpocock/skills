@@ -12,7 +12,7 @@ Call the Skill tool with "tdd" where possible, at pre-agreed seams.
 
 Run typechecking regularly, single test files regularly, and the full test suite once at the end.
 
-When you choose between real alternatives the spec left open, make the call, record it as `docs/agents/decisions.md` says, and carry on. Never stop to wait for a review: whoever reviews it will do so later. Name the decisions in your commit messages, so the PR can list them.
+When the spec leaves a choice open, make the call, **record** it (`docs/agents/decisions.md`) and carry on: review comes later.
 
 Once done, commit your work to the current branch.
 

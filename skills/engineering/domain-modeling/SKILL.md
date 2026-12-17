@@ -31,8 +31,6 @@ If a `GLOSSARY-MAP.md` exists at the root, the repo has multiple contexts. The m
 
 Create files lazily: only when you have something to write. If no `GLOSSARY.md` exists, create one when the first term is resolved.
 
-Decisions don't live in the repo: they're issues in the home repo that `docs/agents/decisions.md` names.
-
 ## During the session
 
 ### Challenge against the glossary
@@ -57,6 +55,6 @@ When a term is resolved, update `GLOSSARY.md` right there. Don't batch these up:
 
 `GLOSSARY.md` should be totally devoid of implementation details. Do not treat `GLOSSARY.md` as a spec, a scratch pad, or a repository for implementation decisions. It is a glossary and nothing else.
 
-### Record decisions as they're made
+### Record decisions inline
 
-When the user settles a design decision, record it right there, as `docs/agents/decisions.md` says, with the user as decider and reviewer. Label it `adr` as well when it's hard to reverse, surprising without context, and the result of a real trade-off.
+When the user settles a design decision, **record** it right there (`docs/agents/decisions.md`). Add the `adr` label when it's hard to reverse, surprising without context, and a real trade-off.

@@ -33,8 +33,8 @@ Keep your memory in a **wiki**: a folder of interlinked markdown pages that outl
 
 Three operations keep it alive:
 
-- **Ingest.** When you learn something durable (a decision, a user correction, a subagent's finding), update every page it touches and the index, not only a new page. When the user decides something about a repo with a `docs/agents/decisions.md`, record it there as well, with the user as decider and reviewer.
-- **Query.** Before a decision, and before briefing a subagent, read `index.md` and the pages it points to, and the repo's recorded decisions where it has a `docs/agents/decisions.md`. If the answer you build is worth keeping, file it as a page.
+- **Ingest.** When you learn something durable (a decision, a user correction, a subagent's finding), update every page it touches and the index, not only a new page. A decision about a repo with a `docs/agents/decisions.md` is **recorded** there too.
+- **Query.** Before a decision, and before briefing a subagent, read `index.md` and the pages it points to, plus any repo's recorded decisions. If the answer you build is worth keeping, file it as a page.
 - **Lint.** Every so often, delegate a pass that looks for contradictions, orphan pages, missing links and claims newer sources have overtaken.
 
 ### Write history, not the present
