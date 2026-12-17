@@ -15,21 +15,29 @@ gh issue list -R <owner>/<home-repo> --label decision --state all --limit 500 --
 
 ## 2. Fold
 
-Fold each supersession chain into its newest decision, even one that's partly overtaken itself, carrying the history as one line ("adapters from day one, until #31 dropped them for Postgres in Nov"). A decision that a later one or the code **contradicts**, without being marked superseded, folds the same way: say which overtook it. Amended is still standing. Nothing overtaken stands on its own on the page.
+Fold each supersession chain into its newest decision, even one that's partly overtaken itself, carrying the history as one line ("adapters from day one, until [the move to Postgres](…) dropped them in Nov"). A decision that a later one or the code **contradicts**, without being marked superseded, folds the same way: say which overtook it. Amended is still standing. Nothing overtaken stands on its own on the page.
 
 ## 3. Write the front page
 
-One self-contained HTML page: a series of **articles**, each with a headline and its own angle on what changed (a subsystem reshaped, a direction reversed, a tension between two decisions, what a week of building settled). The most consequential lead. Be creative with the angles and the layout: the aim is the richest picture of the system in one place.
+One self-contained HTML page of **articles** only, each with a headline that states its point and its own angle on what changed. The most consequential lead. Badge each one-way door.
 
-Draw rather than describe, the way the `pr` skill shows a change: pseudocode, call trees, file trees, interface sketches, diagrams and diffs over prose. Folded history goes inline, where it explains the present.
+Write for a reader who has read none of the records. Open each article with what the area is for and what it was like before. Use simple language in the domain's terms, short sentences, and real paragraphs: it reads like an article. Pseudocode and small diagrams support the text, each introduced by a sentence.
 
-**Complete**: every gathered decision is linked from some article, by its issue number, if only in a closing roundup; an index alongside is optional and counts for nothing.
+Write in the first person, showing your work: name the alternatives each decision rejected, fold history in where it explains the present, and add a "My take" wherever something is iffy, strange or in tension. End each article with "What to check".
+
+Link each decision from the words that describe it, never by its number.
+
+Explain each domain term where an article first needs it, and say how the language changed: terms added, renamed (old → new, and why) and retired, each linked to the decision behind it. **Bold and Capitalize** a glossary term wherever it means the term, by hand; headings stay in sentence case.
+
+**Complete**: every gathered decision is linked from some article, if only in a closing roundup; an index alongside counts for nothing.
+
+Write the whole page in one pass, then give it a style pass: consistent terms, no unexplained jargon, no repetition between articles, sentences under about 25 words.
 
 Publish it where the user can read it online (the repo's report deploy, if its instructions name one) and send them the link.
 
 ## 4. Take one reply
 
-Ask for a single reply: anything they flag, as `revert #n`, `question #n` or `supersede #n: <new decision>`; everything else on the page counts as reviewed by them. Then, as `docs/agents/decisions.md` says:
+Ask for a single reply: anything they flag, by pasting its link or naming it: revert, question, or supersede with a new decision; everything else on the page counts as reviewed by them. Then, as `docs/agents/decisions.md` says:
 
 - mark every unflagged decision reviewed, closing those whose required reviews are now done;
 - review each `revert` as a revert, reopen it, and offer to **record** the reversal;
