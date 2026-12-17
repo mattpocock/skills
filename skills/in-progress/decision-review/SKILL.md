@@ -23,7 +23,7 @@ One self-contained HTML page: a series of **articles**, each with a headline and
 
 Draw rather than describe, the way the `pr` skill shows a change: pseudocode, call trees, file trees, interface sketches, diagrams and diffs over prose. Folded history goes inline, where it explains the present.
 
-**Complete**: every gathered decision is linked from some article, by its issue number, if only in a closing roundup.
+**Complete**: every gathered decision is linked from some article, by its issue number, if only in a closing roundup; an index alongside is optional and counts for nothing.
 
 Publish it where the user can read it online (the repo's report deploy, if its instructions name one) and send them the link.
 
