@@ -79,6 +79,14 @@ Present the two reports under `## Standards` and `## Spec` headings, verbatim or
 
 End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
 
+### 6. Decisions
+
+Skip this step when the repo has no `docs/agents/decisions.md`.
+
+1. **List the branch's decisions**: those named in its commit messages or its PR body. Add them to the report under `## Decisions`, each with its door and review state.
+2. **Record the review's own calls.** When a finding is deliberately left unfixed ("accepted risk", "fix it later"), or the review settles something the spec left open, record it as `docs/agents/decisions.md` says.
+3. **Merge, if the policy lets you.** When the branch has a PR, `REVIEW-POLICY.md` lets an agent merge, every decision the PR lists has had the reviews that block it, and the checks pass, merge the PR and label its decisions `live`. Otherwise name what's still blocking it.
+
 ## Why two axes
 
 A change can pass one axis and fail the other:

@@ -27,4 +27,8 @@ Each round the user answers reshapes the tree: settled decisions push the fronti
 
 Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, tools, etc.), dispatch a sub-agent with a fresh context window to find it; don't ask the user for anything you could look up yourself. The _decisions_ are the user's: put each to them and wait.
 
+When the repo has a `docs/agents/decisions.md`, record each decision the user settles as it says, as soon as it's settled: the user decided it and reviewed it, so it's filed closed. This holds whatever the review policy says about agent decisions.
+
 The session is done when the frontier is empty: every branch of the design tree visited, every fact looked up, nothing left silently assumed. Do not act on it until the user confirms you have reached a shared understanding.
+
+The user can end the session early, with questions still open. Record each open question as an undecided decision, as `docs/agents/decisions.md` says, with its options and your recommended answer, so a later session can pick it up.

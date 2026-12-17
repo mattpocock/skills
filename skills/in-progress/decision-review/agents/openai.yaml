@@ -1,0 +1,5 @@
+interface:
+  display_name: "Decision Review"
+  short_description: "Review the decisions you haven't seen yet, as an HTML report, and approve, revert or supersede each"
+policy:
+  allow_implicit_invocation: false
