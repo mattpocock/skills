@@ -15,7 +15,7 @@ gh issue list -R <owner>/<home-repo> --label decision --state all --limit 500 --
 
 ## 2. Fold
 
-Fold each supersession chain into its latest decision, carrying the history as one line ("adapters from day one, until #31 dropped them for Postgres in Nov"). A decision the code or a later one has overtaken, without being marked superseded, folds the same way: say which overtook it. Nothing overtaken stands on its own on the page.
+Fold each supersession chain into its newest decision, even one that's partly overtaken itself, carrying the history as one line ("adapters from day one, until #31 dropped them for Postgres in Nov"). A decision that a later one or the code **contradicts**, without being marked superseded, folds the same way: say which overtook it. Amended is still standing. Nothing overtaken stands on its own on the page.
 
 ## 3. Rank
 
@@ -26,7 +26,7 @@ Group what's left by area of the system. Rank by how much each changes the user'
 One self-contained HTML page:
 
 1. **Headlines**: the 3 to 5 items ranked highest, each one sentence, its decisions linked beneath.
-2. **Where things stand**: per area, a short paragraph of the current state, written from the live decisions, with folded history inline.
+2. **Where things stand**: per area, a short paragraph of the current state, written from the live decisions. Folded history lives here, inline, and only here.
 3. **Below the fold**: every other decision, one line each, two-way doors last.
 
 Number every decision on the page by its issue number. Publish it where the user can read it online (the repo's report deploy, if its instructions name one) and send them the link.
