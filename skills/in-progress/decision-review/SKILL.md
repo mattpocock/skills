@@ -3,7 +3,7 @@ name: decision-review
 description: "Catch the user up on recorded decisions as one front page of articles, reviewed in a single reply."
 ---
 
-The user is catching up on the decisions recorded in their home repo (`docs/agents/decisions.md`). They want the **story**, not the records: what changed, where things stand now, and the history only as far as it explains the present. The output is a **front page** they read top to bottom once.
+The user is catching up on the decisions recorded in their **decision store**. They want the **story**, not the records: what changed, where things stand now, and the history only as far as it explains the present. The output is a **front page** they read top to bottom once.
 
 ## 1. Gather
 
@@ -37,7 +37,7 @@ Publish it where the user can read it online (the repo's report deploy, if its i
 
 ## 4. Take one reply
 
-Ask for a single reply: anything they flag, by pasting its link or naming it: revert, question, or supersede with a new decision; everything else on the page counts as reviewed by them. Then, as `docs/agents/decisions.md` says:
+Ask for a single reply: anything they flag, by pasting its link or naming it: revert, question, or supersede with a new decision; everything else on the page counts as reviewed by them. Then, by the decision store's conventions:
 
 - mark every unflagged decision reviewed, closing those whose required reviews are now done;
 - review each `revert` as a revert, reopen it, and offer to **record** the reversal;

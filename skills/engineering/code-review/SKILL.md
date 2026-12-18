@@ -81,11 +81,9 @@ End with a one-line summary: total findings per axis, and the worst issue _withi
 
 ### 6. Decisions
 
-Only when the repo has a `docs/agents/decisions.md`:
-
 1. Report the decisions named in the commits or PR body under `## Decisions`, each with its door and review state.
 2. **Record** each finding left unfixed on purpose, and anything the review settles that the spec left open.
-3. If the branch has a PR that `REVIEW-POLICY.md` lets you merge now, merge it and label its decisions `live`. Otherwise name what's blocking it.
+3. If the branch has a PR that the review policy lets you merge now, merge it and label its decisions `live`. Otherwise name what's blocking it.
 
 ## Why two axes
 

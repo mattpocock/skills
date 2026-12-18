@@ -57,4 +57,4 @@ When a term is resolved, update `GLOSSARY.md` right there. Don't batch these up:
 
 ### Record decisions inline
 
-When the user settles a design decision, **record** it right there (`docs/agents/decisions.md`). Add the `adr` label when it's hard to reverse, surprising without context, and a real trade-off.
+When the user settles a design decision, **record** it right there, in the decision store. Add the `adr` label when it's hard to reverse, surprising without context, and a real trade-off.

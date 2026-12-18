@@ -1,6 +1,6 @@
 # Decisions
 
-This repo's decisions are issues in the **home repo**, `<owner>/<home-repo>`, labelled `decision` and `repo/<this-repo>`. They are the source of truth for why the code is shaped as it is. The home repo's `REVIEW-POLICY.md` says who reviews which decisions, and whether that blocks the merge.
+This repo's **decision store** is the issues in the home repo, `<owner>/<home-repo>`, labelled `decision` and `repo/<this-repo>`. They are the source of truth for why the code is shaped as it is. The **review policy**, the home repo's `REVIEW-POLICY.md`, says who reviews which decisions, and whether that blocks the merge.
 
 ## Read
 
@@ -39,7 +39,7 @@ gh issue create -R <owner>/<home-repo> --label decision --label repo/<this-repo>
 
 Label it `planned`, then `live` once its code merges. A question nobody can settle yet is labelled `undecided` instead, with the options and a recommended answer.
 
-**Open** means it still needs a review `REVIEW-POLICY.md` requires; file it closed when it needs none. A decision the user made themselves is reviewed by them already: file it closed. A review is a `Reviewed: approve` or `Reviewed: revert` comment from the reviewer, plus their name on **Reviewed by**.
+**Open** means it still needs a review the review policy requires; file it closed when it needs none. A decision the user made themselves is reviewed by them already: file it closed. A review is a `Reviewed: approve` or `Reviewed: revert` comment from the reviewer, plus their name on **Reviewed by**.
 
 A decision that replaces another names it under **Supersedes**; the old one gets "Superseded by #n", the `superseded` label, and is closed.
 

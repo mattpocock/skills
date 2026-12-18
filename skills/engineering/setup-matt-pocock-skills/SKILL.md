@@ -115,7 +115,7 @@ The block:
 
 ### Decisions
 
-Recorded in [<owner>/<home-repo>](https://github.com/<owner>/<home-repo>), the source of truth for why the code is shaped as it is. See `docs/agents/decisions.md`.
+The decision store is [<owner>/<home-repo>](https://github.com/<owner>/<home-repo>), the source of truth for why the code is shaped as it is. Before you read or record a decision, read `docs/agents/decisions.md`.
 ```
 
 On GitLab, end the `### Issue tracker` summary with: "Write merge request (MR) descriptions with the `pr` skill."
