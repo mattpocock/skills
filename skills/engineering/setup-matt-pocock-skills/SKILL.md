@@ -10,7 +10,8 @@ Scaffold the per-repo configuration that the engineering skills assume:
 
 - **Issue tracker**: where issues live (GitHub by default; local markdown is also supported out of the box)
 - **Triage labels**: the strings used for the five canonical triage roles
-- **Domain docs**: where `GLOSSARY.md` and ADRs live, and the consumer rules for reading them
+- **Domain docs**: where `GLOSSARY.md` lives, and the consumer rules for reading it
+- **Decisions**: the home repo where this repo's decisions are recorded and reviewed
 
 This is a prompt-driven skill, not a deterministic script. Explore, present what you found, confirm with the user, then write.
 
@@ -24,6 +25,7 @@ Look at the current repo to understand its starting state. Read whatever exists;
 - `AGENTS.md` and `CLAUDE.md` at the repo root: does either exist? Is there already an `## Agent skills` section in either?
 - `GLOSSARY.md` and `GLOSSARY-MAP.md` at the repo root, and the legacy `CONTEXT.md` / `CONTEXT-MAP.md`. If a legacy file exists and is a glossary of domain terms (not, say, the agent context file `CLAUDE.md` links to), offer to `git mv` it to its `GLOSSARY` name and rewrite those names in `docs/agents/domain.md`.
 - `docs/adr/` and any `src/*/docs/adr/` directories
+- The user's home repo for decisions, if they have one (another repo's `docs/agents/decisions.md` names it)
 - `docs/agents/`: does this skill's prior output already exist?
 - `.scratch/`: a sign that a local-markdown issue tracker convention is already in use
 - Is the `triage` skill installed? (a `triage` skill folder alongside this one, or `triage` in your available skills.) This decides whether Section B runs at all.
@@ -58,16 +60,27 @@ If it is installed, ask exactly one question:
 
 The defaults are the five canonical roles, each label string equal to its name: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. On **yes**, write them as-is. Only if the user says no, usually because their tracker already uses other names (e.g. `bug:triage` for `needs-triage`), collect the overrides so `triage` applies existing labels instead of creating duplicates.
 
-**Section C: Domain docs.** Default to **single-context** (one `GLOSSARY.md` + `docs/adr/` at the repo root). This fits almost every repo; write it without asking.
+**Section C: Domain docs.** Default to **single-context** (one `GLOSSARY.md` at the repo root). This fits almost every repo; write it without asking.
 
 Offer **multi-context** (a root `GLOSSARY-MAP.md` pointing to per-context `GLOSSARY.md` files) only when exploration found several bounded contexts. Then confirm which layout they want.
+
+**Section D: Decisions.**
+
+> Explainer: Decisions are issues in a GitHub **home repo**, searchable by status across the team's repos, reviewed as its `REVIEW-POLICY.md` says.
+
+Ask which repo is the home repo: the user's existing one, else a dedicated `<owner>/decisions`, or this repo for a one-repo team.
+
+If it has no `REVIEW-POLICY.md`, ask how the team reviews decisions, starting from [REVIEW-POLICY.md](./REVIEW-POLICY.md), the strictest default.
+
+If there are ADRs, recommend moving them: each becomes a closed `adr` decision, decided by the author of the commit that added it, and the files are deleted.
 
 ### 3. Confirm and edit
 
 Show the user a draft of:
 
 - The `## Agent skills` block to add to whichever of `CLAUDE.md` / `AGENTS.md` is being edited (see step 4 for selection rules)
-- The contents of `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, and `docs/agents/triage-labels.md` (the last only when `triage` is installed)
+- The contents of `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, `docs/agents/decisions.md`, and `docs/agents/triage-labels.md` (the last only when `triage` is installed)
+- The home repo's `REVIEW-POLICY.md`, if it has none
 
 Let them edit before writing.
 
@@ -99,6 +112,10 @@ The block:
 ### Domain docs
 
 [one-line summary of layout: "single-context" or "multi-context"]. See `docs/agents/domain.md`.
+
+### Decisions
+
+The decision store is [<owner>/<home-repo>](https://github.com/<owner>/<home-repo>), the source of truth for why the code is shaped as it is. Before you read or record a decision, read `docs/agents/decisions.md`.
 ```
 
 On GitLab, end the `### Issue tracker` summary with: "Write merge request (MR) descriptions with the `pr` skill."
@@ -107,6 +124,8 @@ Include the `### Triage labels` sub-block, and write `docs/agents/triage-labels.
 
 When Section B ran on GitHub or GitLab, create each configured label the tracker lacks (`gh label create` / `glab label create`).
 
+In the home repo, create any missing labels (`decision`, `repo/<this-repo>`, `planned`, `live`, `superseded`, `undecided`, `adr`), commit `REVIEW-POLICY.md` if it was missing, and move the ADRs if agreed.
+
 Then write the docs files using the seed templates in this skill folder as a starting point:
 
 - [issue-tracker-github.md](./issue-tracker-github.md): GitHub issue tracker
@@ -114,6 +133,7 @@ Then write the docs files using the seed templates in this skill folder as a sta
 - [issue-tracker-local.md](./issue-tracker-local.md): local-markdown issue tracker
 - [triage-labels.md](./triage-labels.md): label mapping (only if `triage` is installed)
 - [domain.md](./domain.md): domain doc consumer rules + layout
+- [decisions.md](./decisions.md): where decisions go, when to record one, the record's format
 
 For "other" issue trackers, write `docs/agents/issue-tracker.md` from scratch using the user's description.
 
