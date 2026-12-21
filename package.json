@@ -12,7 +12,8 @@
     "changeset": "changeset",
     "version": "changeset version && node scripts/sync-plugin-version.mjs",
     "check-plugin-version": "node scripts/sync-plugin-version.mjs --check",
-    "check-frontmatter": "node scripts/check-frontmatter.mjs"
+    "check-frontmatter": "node scripts/check-frontmatter.mjs",
+    "build-openai-plugin": "node scripts/build-openai-plugin.mjs"
   },
   "devDependencies": {
     "@changesets/changelog-github": "^0.7.0",
