@@ -79,6 +79,12 @@ Present the two reports under `## Standards` and `## Spec` headings, verbatim or
 
 End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
 
+### 6. Decisions
+
+1. Report the decisions named in the commits or PR body under `## Decisions`, each with its door and review state.
+2. **Record** each finding left unfixed on purpose, and anything the review settles that the spec left open.
+3. If the branch has a PR that the review policy lets you merge now, merge it and label its decisions `live`. Otherwise name what's blocking it.
+
 ## Why two axes
 
 A change can pass one axis and fail the other:
