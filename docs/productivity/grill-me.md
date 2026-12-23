@@ -16,7 +16,7 @@ Which of the three grilling skills you want depends on what is in front of you:
 - **A codebase to align against.** Use [grill-with-docs](https://aihero.dev/skills-grill-with-docs). It is the same interview, but [stateful](https://www.aihero.dev/ai-coding-dictionary/stateful): it reads your code and keeps what it learns in `GLOSSARY.md` and ADRs.
 - **Too big for one session.** Use [wayfinder](https://aihero.dev/skills-wayfinder). It charts the effort as a map and runs grilling sessions inside it.
 
-Leave [plan mode](https://www.aihero.dev/ai-coding-dictionary/agent-mode) off. Plan mode makes the agent hurry to produce a plan, when you want it to keep asking questions.
+Leave [plan mode](https://www.aihero.dev/ai-coding-dictionary/agent-mode) off. [Plan mode](https://www.aihero.dev/plan-mode-introduction) makes the agent hurry to produce a plan, when you want it to keep asking questions.
 
 ## It's a conversation, not an interview
 
