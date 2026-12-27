@@ -21,7 +21,16 @@ Fold each supersession chain into its newest decision, even one that's partly ov
 
 One self-contained HTML page of **articles** only, each with a headline that states its point and its own angle on what changed. The most consequential lead. Badge each one-way door.
 
-Write for a reader who has read none of the records. Open each article with what the area is for and what it was like before. Use simple language in the domain's terms, short sentences, and real paragraphs: it reads like an article. Pseudocode and small diagrams support the text, each introduced by a sentence.
+Write for a reader who has read none of the records. Open each article with what the area is for and what it was like before. Use simple language in the domain's terms, short sentences, and real paragraphs: it reads like an article.
+
+Make each article **visual**: show what changed rather than describe it. Wherever a paragraph explains a shape, flow or before-and-after, put a picture beside it, introduced by a sentence. Pick the smallest view that makes the point:
+
+- a `diff` of the shape that changed: a call tree, file tree, component tree, state machine or rule;
+- pseudocode for logic, a call tree for control flow, a shallow file tree for where things live;
+- a Mermaid diagram for how parts talk to each other, or how a flow runs over time;
+- a small HTML or SVG figure for a before-and-after, a comparison of options, or anything too dense for those.
+
+Use real names and data from the records and the code. Most articles want one or two, and a paragraph that a picture already says is cut.
 
 Write in the first person, showing your work: name the alternatives each decision rejected, fold history in where it explains the present, and add a "My take" wherever something is iffy, strange or in tension. End each article with "What to check".
 
