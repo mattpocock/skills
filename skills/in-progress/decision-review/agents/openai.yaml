@@ -1,0 +1,5 @@
+interface:
+  display_name: "Decision Review"
+  short_description: "Catch up on recorded decisions as one front page of articles, reviewed in a single reply"
+policy:
+  allow_implicit_invocation: false
