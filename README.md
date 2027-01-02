@@ -10,7 +10,7 @@
 
 # Skills For Real Engineers
 
-[![skills.sh](https://skills.sh/b/mattpocock/skills)](https://skills.sh/mattpocock/skills)
+[![skills.sh](https://skills.sh/b/mattpocock/skills)](https://skills.sh/mattpocock/skills) [![unique cloners (14 days)](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmattpocock%2Fskills%2Fbadges%2Fclones.json)](https://github.com/mattpocock/skills)
 
 My agent skills that I use every day to do real engineering - not vibe coding.
 
