@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Copies package.json's version into .claude-plugin/plugin.json and into the
-// plugin's entry in .claude-plugin/marketplace.json.
+// plugin's entry in .claude-plugin/marketplace.json, then writes
+// .cursor-plugin/plugin.json as a copy of .claude-plugin/plugin.json.
 // Runs as part of `npm run version`, immediately after `changeset version`.
-// With --check it changes nothing and exits 1 if any version differs.
+// With --check it changes nothing and exits 1 if anything differs.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -47,6 +48,27 @@ for (const { file, read } of targets) {
 
   writeFileSync(path, updated);
   console.log(`${file} version ${current} -> ${version}`);
+}
+
+// Cursor doesn't read .claude-plugin/, so it gets the same manifest under its own name.
+const cursorPath = join(repo, ".cursor-plugin", "plugin.json");
+const claudeManifest = readFileSync(join(repo, ".claude-plugin", "plugin.json"), "utf8");
+let cursorManifest = "";
+try {
+  cursorManifest = readFileSync(cursorPath, "utf8");
+} catch {}
+
+if (cursorManifest === claudeManifest) {
+  console.log(".cursor-plugin/plugin.json matches .claude-plugin/plugin.json");
+} else if (check) {
+  console.error(
+    ".cursor-plugin/plugin.json differs from .claude-plugin/plugin.json. Run `node scripts/sync-plugin-version.mjs`.",
+  );
+  failed = true;
+} else {
+  mkdirSync(dirname(cursorPath), { recursive: true });
+  writeFileSync(cursorPath, claudeManifest);
+  console.log(".cursor-plugin/plugin.json written from .claude-plugin/plugin.json");
 }
 
 if (failed) process.exit(1);

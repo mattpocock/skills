@@ -26,3 +26,6 @@ jobs:
 
       - name: Check frontmatter
         run: npm run check-frontmatter
+
+      - name: Check plugin manifests
+        run: npm run check-plugin-version
